@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>구역 봉사 기록 분석</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#0f0e0d;--ink2:#4a4844;--ink3:#9a9690;
+  --paper:#faf9f7;--card:#ffffff;--card2:#f4f2ee;--card3:#ece9e3;
+  --gold:#b8962e;--gold2:#d4af55;--gold3:#f0d080;--goldbg:#fdf8ed;
+  --teal:#1a6b6b;--tealbg:#eaf4f4;--tealtx:#134f4f;
+  --sage:#4a7a52;--sagebg:#edf5ee;--sagetx:#2d5233;
+  --amber:#9a6a1a;--amberbg:#fdf3e3;--ambertx:#7a5010;
+  --rose:#8b3a3a;--rosebg:#fdf0f0;--rosetx:#6b2020;
+  --violet:#5a4a8a;--violetbg:#f0edf8;--violettx:#3d2f6b;
+  --r6:6px;--r10:10px;--r16:16px;
+  --shadow0:0 1px 3px rgba(0,0,0,.06);
+  --shadow1:0 4px 16px rgba(0,0,0,.08);
+  --shadow2:0 8px 32px rgba(0,0,0,.10);
+  --bdr:rgba(0,0,0,.08);--bdr2:rgba(0,0,0,.14);
+}
+@media(prefers-color-scheme:dark){:root{
+  --ink:#f0ede6;--ink2:#b0aba0;--ink3:#6a6560;
+  --paper:#131210;--card:#1e1c18;--card2:#252320;--card3:#2e2b26;
+  --gold:#c8a840;--gold2:#d4b855;--goldbg:#1e1a08;
+  --teal:#2a8a8a;--tealbg:#0a1e1e;--tealtx:#80c8c8;
+  --sage:#5a9060;--sagebg:#0e1a0e;--sagetx:#90c898;
+  --amber:#c08030;--amberbg:#1e1208;--ambertx:#e0a860;
+  --rose:#c05050;--rosebg:#1e0808;--rosetx:#e08080;
+  --violet:#8878c0;--violetbg:#14101e;--violettx:#b0a0e8;
+  --bdr:rgba(255,255,255,.08);--bdr2:rgba(255,255,255,.14);
+}}
+body{font-family:-apple-system,BlinkMacSystemFont,'Hiragino Sans','Noto Sans KR','Segoe UI',sans-serif;background:var(--paper);color:var(--ink);font-size:14px;line-height:1.6}
+
+/* ── SIDEBAR ── */
+.shell{display:flex;min-height:100vh}
+.sidebar{width:220px;flex-shrink:0;background:var(--card);border-right:0.5px solid var(--bdr);position:fixed;top:0;left:0;bottom:0;overflow-y:auto;z-index:200;display:flex;flex-direction:column}
+.slogo{padding:22px 18px 16px;border-bottom:0.5px solid var(--bdr)}
+.slogo-mark{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.slogo-gem{width:24px;height:24px;background:linear-gradient(135deg,var(--gold2),var(--gold));border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;font-weight:700;flex-shrink:0}
+.slogo h1{font-size:13px;font-weight:700;letter-spacing:-.3px;color:var(--ink)}
+.slogo p{font-size:10px;color:var(--ink3);letter-spacing:.2px}
+.ssec{padding:10px 10px 4px}
+.sslbl{font-size:9px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.8px;padding:0 8px 6px;display:block}
+.abtn{display:flex;align-items:center;justify-content:space-between;width:100%;padding:6px 10px;border-radius:var(--r6);border:none;background:transparent;color:var(--ink2);font-size:12px;cursor:pointer;text-align:left;transition:all .15s}
+.abtn:hover{background:var(--card2);color:var(--ink)}
+.abtn.active{background:var(--goldbg);color:var(--gold);font-weight:600;border:0.5px solid rgba(184,150,46,.2)}
+.abtn .cnt{font-size:10px;background:var(--card2);border-radius:20px;padding:1px 7px;color:var(--ink3)}
+.abtn.active .cnt{background:rgba(184,150,46,.15);color:var(--gold)}
+
+/* ── MAIN ── */
+.main{margin-left:220px;flex:1;padding:28px 28px 80px;max-width:1160px}
+
+/* ── TOPBAR ── */
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}
+.topbar h2{font-size:20px;font-weight:700;flex:1;min-width:120px;letter-spacing:-.4px}
+.topbar h2 span{font-size:13px;font-weight:400;color:var(--ink3);margin-left:8px}
+.ctrl{padding:7px 12px;border-radius:var(--r6);border:0.5px solid var(--bdr2);background:var(--card);color:var(--ink);font-size:12px;outline:none;transition:border-color .15s;box-shadow:var(--shadow0)}
+.ctrl:focus{border-color:var(--gold)}
+input.ctrl{min-width:170px}
+
+/* ── TABS ── */
+.vtabs{display:flex;gap:0;margin-bottom:22px;border-bottom:1px solid var(--bdr)}
+.vtab{padding:8px 18px;border:none;background:transparent;color:var(--ink3);font-size:13px;cursor:pointer;font-weight:500;border-bottom:2px solid transparent;transition:all .15s;letter-spacing:-.1px}
+.vtab:hover{color:var(--ink);background:var(--card2)}
+.vtab.active{color:var(--gold);border-bottom-color:var(--gold);font-weight:600}
+
+/* ── LEGEND STRIP ── */
+.legend-strip{display:flex;gap:0;margin-bottom:16px;border-radius:var(--r10);overflow:hidden;border:0.5px solid var(--bdr)}
+.ls-item{flex:1;padding:8px 12px;display:flex;align-items:center;gap:8px;font-size:11px;font-weight:500}
+.ls-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.ls-label{color:var(--ink2)}
+.ls-sub{font-size:10px;color:var(--ink3);margin-left:auto}
+
+/* ── STATS ── */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:20px}
+.scard{background:var(--card);border:0.5px solid var(--bdr);border-radius:var(--r10);padding:14px 16px;box-shadow:var(--shadow0);position:relative;overflow:hidden}
+.scard::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--accent-top,var(--gold2))}
+.slbl{font-size:9px;color:var(--ink3);text-transform:uppercase;letter-spacing:.6px;margin-bottom:6px;font-weight:600}
+.sval{font-size:28px;font-weight:700;line-height:1;letter-spacing:-1px}
+.ssub{font-size:11px;color:var(--ink3);margin-top:3px}
+
+/* ── ABANDON / ENCOURAGE ── */
+.enc-sec{border-radius:var(--r10);padding:14px 18px;margin-bottom:20px;border:0.5px solid}
+.enc-title{font-size:12px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.enc-list{display:flex;flex-wrap:wrap;gap:6px}
+.enc-chip{padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600;cursor:pointer;border:0.5px solid;transition:all .15s}
+
+/* ── COMPARE ── */
+.cmpanel{background:var(--card);border:0.5px solid var(--bdr);border-radius:var(--r10);padding:18px;margin-bottom:18px;box-shadow:var(--shadow0)}
+.cmttl{font-size:13px;font-weight:600;color:var(--ink2);margin-bottom:12px;letter-spacing:-.2px}
+.cmctrl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.cmctrl select{min-width:200px}
+.btn{padding:6px 14px;border-radius:var(--r6);border:0.5px solid var(--bdr2);background:var(--card);color:var(--ink);font-size:12px;cursor:pointer;font-weight:500;transition:all .15s;box-shadow:var(--shadow0)}
+.btn:hover{background:var(--card2)}
+.btn-gold{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#fff;border-color:var(--gold);box-shadow:0 2px 8px rgba(184,150,46,.3)}
+.btn-gold:hover{background:linear-gradient(135deg,var(--gold3),var(--gold2))}
+.btn-d{background:var(--rosebg);color:var(--rose);border-color:rgba(139,58,58,.2)}
+.cmchips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;min-height:28px}
+.cmchip{display:inline-flex;align-items:center;gap:5px;padding:4px 10px 4px 12px;border-radius:20px;font-size:11px;font-weight:600;border:none;cursor:pointer;letter-spacing:.1px}
+.cmchip .x{font-size:14px;line-height:1;opacity:.6}
+
+/* ── SECTION HEADER ── */
+.ghdr{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.gttl{font-size:11px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.6px}
+.gcnt{font-size:11px;color:var(--ink3)}
+
+/* ── TERRITORY GRID ── */
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px;margin-bottom:24px}
+.tcard{background:var(--card);border:0.5px solid var(--bdr);border-radius:var(--r10);padding:14px 16px;cursor:pointer;transition:all .15s;box-shadow:var(--shadow0)}
+.tcard:hover{border-color:var(--bdr2);box-shadow:var(--shadow1);transform:translateY(-1px)}
+.tcard.sel{border-color:var(--gold);border-width:1.5px;box-shadow:0 4px 16px rgba(184,150,46,.15)}
+.tcard.csel{border-color:var(--violet);border-width:1.5px}
+.thead2{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;gap:8px}
+.tname{font-size:13px;font-weight:700;letter-spacing:-.2px}
+.badge{font-size:10px;padding:3px 9px;border-radius:20px;font-weight:600;white-space:nowrap;letter-spacing:.1px}
+.bteal{background:var(--tealbg);color:var(--tealtx)}
+.bsage{background:var(--sagebg);color:var(--sagetx)}
+.bamber{background:var(--amberbg);color:var(--ambertx)}
+.brose{background:var(--rosebg);color:var(--rosetx)}
+.bviolet{background:var(--violetbg);color:var(--violettx)}
+.tmeta{font-size:11px;color:var(--ink3);margin-bottom:2px;line-height:1.4}
+.tmeta strong{color:var(--ink2);font-weight:600}
+.gbar{height:3px;border-radius:2px;background:var(--card3);margin-top:10px;overflow:hidden}
+.gfill{height:100%;border-radius:2px;transition:width .4s}
+.letter-badge{display:inline-flex;align-items:center;gap:3px;font-size:10px;color:var(--violet);background:var(--violetbg);padding:2px 7px;border-radius:10px;margin-top:5px;border:0.5px solid rgba(90,74,138,.15)}
+
+/* ── DETAIL PANEL ── */
+.dpanel{background:var(--card);border:0.5px solid var(--bdr);border-radius:var(--r10);padding:20px;margin-bottom:24px;box-shadow:var(--shadow1)}
+.dttl{font-size:16px;font-weight:700;margin-bottom:16px;letter-spacing:-.3px;padding-bottom:14px;border-bottom:0.5px solid var(--bdr)}
+.dgrid{display:grid;grid-template-columns:200px 1fr;gap:18px;margin-bottom:18px}
+@media(max-width:640px){.dgrid{grid-template-columns:1fr}}
+.mstats{display:flex;flex-direction:column;gap:8px}
+.ms{background:var(--card2);border-radius:var(--r6);padding:10px 13px;border:0.5px solid var(--bdr)}
+.mslbl{font-size:9px;color:var(--ink3);text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px;font-weight:600}
+.msval{font-size:18px;font-weight:700;letter-spacing:-.5px}
+.hwrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{padding:7px 10px;text-align:left;font-size:9px;color:var(--ink3);font-weight:700;text-transform:uppercase;letter-spacing:.6px;border-bottom:1px solid var(--bdr)}
+td{padding:7px 10px;border-bottom:0.5px solid var(--bdr);color:var(--ink)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--card2)}
+.row-letter td{background:var(--violetbg)!important}
+.row-letter td:first-child::before{content:"✉ ";font-size:10px;opacity:.6}
+
+/* ── CHART SECTIONS ── */
+.csec{background:var(--card);border:0.5px solid var(--bdr);border-radius:var(--r10);padding:18px;margin-bottom:18px;box-shadow:var(--shadow0)}
+.cttl{font-size:10px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.7px;margin-bottom:14px}
+.cwrap{position:relative;width:100%}
+
+/* ── CMP DETAIL ── */
+.cdgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;margin-bottom:24px}
+
+/* ── SCROLL ── */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bdr2);border-radius:3px}
+@media(max-width:680px){.sidebar{display:none}.main{margin-left:0;padding:16px}}
+
+/* ── DIVIDER ── */
+.gold-rule{height:1px;background:linear-gradient(90deg,transparent,var(--gold2),transparent);margin:20px 0;opacity:.3}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- SIDEBAR -->
+<nav class="sidebar" id="sidebar">
+  <div class="slogo">
+    <div class="slogo-mark">
+      <div class="slogo-gem">T</div>
+      <h1>구역 기록 분석</h1>
+    </div>
+    <p>Territory Analytics · 136개 구역</p>
+  </div>
+  <div class="ssec">
+    <span class="sslbl">지역 선택</span>
+    <div id="snav"></div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <h2 id="ptitle">전체 구역 <span id="ptitle-sub"></span></h2>
+    <input type="search" id="srch" class="ctrl" placeholder="🔍  구역명 검색..." oninput="renderAll()">
+    <select id="sort" class="ctrl" onchange="renderAll()">
+      <option value="gap_d">오래된 순 (반환 격려 우선)</option>
+      <option value="gap_a">최근 완료 순</option>
+      <option value="name">이름순</option>
+      <option value="vis_d">방문 많은 순</option>
+      <option value="vis_a">방문 적은 순</option>
+    </select>
+  </div>
+
+  <!-- VIEW TABS -->
+  <div class="vtabs">
+    <button class="vtab active" onclick="sv('ov')">📊 전체 현황</button>
+    <button class="vtab" onclick="sv('cm')">📈 구역 비교</button>
+    <button class="vtab" onclick="sv('ch')">📉 통계 차트</button>
+  </div>
+
+  <!-- ══ OVERVIEW ══ -->
+  <div id="vov">
+    <div class="stats" id="statsRow"></div>
+
+    <!-- Legend Strip -->
+    <div class="legend-strip" id="lgdStrip"></div>
+
+    <!-- Return Encourage section -->
+    <div class="enc-sec" id="encSec" style="background:var(--amberbg);border-color:rgba(154,106,26,.18)">
+      <div class="enc-title" style="color:var(--ambertx)">
+        <span>↩</span> 반환 격려 대상 — 2년 이상 미완료 구역
+      </div>
+      <div class="enc-list" id="encList"></div>
+    </div>
+
+    <div class="ghdr">
+      <span class="gttl">구역 완료 현황</span>
+      <span class="gcnt" id="gcnt"></span>
+    </div>
+    <div class="tgrid" id="tgrid"></div>
+
+    <!-- Detail Panel -->
+    <div class="dpanel" id="dpanel" style="display:none">
+      <div class="dttl" id="dttl"></div>
+      <div class="dgrid">
+        <div class="mstats" id="mstats"></div>
+        <div class="cwrap" id="dchWrap" style="height:200px">
+          <canvas id="dChart"></canvas>
+        </div>
+      </div>
+      <div class="hwrap">
+        <table>
+          <thead><tr><th>#</th><th>담당자</th><th>시작일</th><th>완료일</th><th>기간</th><th>이전 완료 후 경과</th><th>방식</th></tr></thead>
+          <tbody id="dbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ COMPARE ══ -->
+  <div id="vcm" style="display:none">
+    <div class="cmpanel">
+      <div class="cmttl">여러 구역 동시 비교 — 완료 날짜 타임라인</div>
+      <div class="cmctrl">
+        <select id="cmSel" class="ctrl" style="min-width:200px"><option value="">구역 선택...</option></select>
+        <button class="btn btn-gold" onclick="addCmp()">+ 추가</button>
+        <button class="btn btn-d" onclick="clrCmp()">모두 삭제</button>
+        <span style="font-size:11px;color:var(--ink3)">최대 12개 · 현황 탭에서 카드 클릭으로 추가</span>
+      </div>
+      <div class="cmchips" id="cmchips"></div>
+      <div class="cwrap" style="height:320px"><canvas id="cTimeline"></canvas></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px">
+      <div class="csec" style="margin:0">
+        <div class="cttl">완료 횟수 비교</div>
+        <div class="cwrap" style="height:230px"><canvas id="cBar"></canvas></div>
+      </div>
+      <div class="csec" style="margin:0">
+        <div class="cttl">평균 방문 간격 (일)</div>
+        <div class="cwrap" style="height:230px"><canvas id="cGap"></canvas></div>
+      </div>
+    </div>
+    <div class="ghdr"><span class="gttl">비교 구역 상세</span></div>
+    <div class="cdgrid" id="cdgrid"></div>
+  </div>
+
+  <!-- ══ CHARTS ══ -->
+  <div id="vch" style="display:none">
+    <div class="csec">
+      <div class="cttl">연도별 구역 완료 횟수</div>
+      <div class="cwrap" style="height:240px"><canvas id="yrChart"></canvas></div>
+    </div>
+    <div class="csec">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:center">
+        <div>
+          <div class="cttl">지역별 완료 비율</div>
+          <div class="cwrap" style="height:280px"><canvas id="donut"></canvas></div>
+        </div>
+        <div id="donutLeg" style="font-size:11px;max-height:280px;overflow-y:auto"></div>
+      </div>
+    </div>
+    <div class="csec">
+      <div class="cttl">완료 방식 분포 (방문 vs 편지)</div>
+      <div class="cwrap" style="height:220px"><canvas id="modeChart"></canvas></div>
+    </div>
+  </div>
+</main>
+</div>
+
+<script>
+const RAW={
+  "INDI01":[{p:"박종일",s:"4/21/19",e:"5/3/19",L:false},{p:"황영순",s:"12/1/20",e:"12/1/20",L:false},{p:"황길연",s:"9/23/21",e:"12/16/21",L:false},{p:"김미중",s:"7/14/22",e:"7/26/22",L:false},{p:"박민호",s:"3/4/23",e:"4/1/23",L:false},{p:"강소희",s:"12/5/23",e:"12/5/23",L:false},{p:"황길연",s:"2/23/24",e:null,L:false},{p:"강태규",s:"10/4/25",e:"11/15/25",L:false},{p:"강태규",s:"11/11/25",e:"5/23/26",L:true}],
+  "INDI02":[{p:"김여주",s:"3/20/19",e:"4/21/19",L:false},{p:"박종일",s:"12/17/19",e:"12/17/19",L:false},{p:"황길연",s:"9/20/20",e:"9/22/20",L:false},{p:"강다울",s:"7/1/21",e:"7/3/21",L:false},{p:"강소희",s:"3/19/22",e:"4/30/22",L:false},{p:"황길연",s:"10/15/22",e:"1/7/23",L:false},{p:"백영희",s:"6/2/23",e:null,L:false},{p:"박인정",s:"11/22/24",e:null,L:false},{p:"김미중",s:"6/9/26",e:"6/9/26",L:true}],
+  "INDI03":[{p:"김형남",s:"4/21/19",e:"5/3/19",L:false},{p:"박종일",s:"12/19/19",e:"12/20/19",L:false},{p:"강소희",s:"9/22/20",e:"12/11/20",L:false},{p:"강소희",s:"9/21/21",e:"9/25/21",L:false},{p:"김문성",s:"6/25/22",e:"7/30/22",L:false},{p:"곽미경",s:"11/22/22",e:"4/28/23",L:false},{p:"황길연",s:"9/14/23",e:"9/14/23",L:false},{p:"박인정",s:"3/9/24",e:"5/18/24",L:false},{p:"김진리",s:"2/21/25",e:"6/15/25",L:false},{p:"김진리",s:"4/11/26",e:"6/5/26",L:false}],
+  "INDI04":[{p:"박종일",s:"5/31/19",e:"6/7/19",L:false},{p:"곽명호",s:"12/14/19",e:null,L:false},{p:"강소희",s:"9/26/20",e:"9/27/20",L:false},{p:"백영희",s:"12/25/21",e:"12/31/21",L:false},{p:"이용민",s:"5/14/21",e:"5/26/22",L:false},{p:"강태규",s:"4/6/24",e:"6/29/24",L:false},{p:"이용민",s:"1/16/25",e:null,L:false},{p:"강태규",s:"11/1/25",e:"11/14/25",L:false},{p:"곽재진",s:"3/6/26",e:"5/1/26",L:false}],
+  "INDI05":[{p:"박종일",s:"5/25/19",e:"7/7/19",L:false},{p:"김형남",s:"12/14/19",e:"12/26/19",L:false},{p:"강소희",s:"10/1/20",e:"10/2/20",L:false},{p:"김진리",s:"9/25/21",e:"9/28/21",L:false},{p:"박민호",s:"2/12/22",e:"1/7/23",L:false},{p:"곽명호",s:"5/20/23",e:"10/18/24",L:false},{p:"곽명호",s:"2/1/25",e:null,L:false},{p:"강태규",s:"11/7/25",e:"11/14/25",L:false},{p:"곽명호",s:"12/27/25",e:"5/9/26",L:false}],
+  "INDI06":[{p:"갈랩",s:"12/25/18",e:"4/9/19",L:false},{p:"강소희",s:"12/26/19",e:"1/5/20",L:false},{p:"강소희",s:"10/3/20",e:"10/10/20",L:false},{p:"황길연",s:"1/1/22",e:"1/6/22",L:false},{p:"곽명호",s:"6/10/22",e:"6/16/22",L:false},{p:"황길연",s:"1/2/23",e:"10/28/23",L:false},{p:"황길연",s:"2/23/24",e:"4/18/24",L:false},{p:"강태규",s:"1/25/25",e:null,L:false},{p:"박종일",s:"11/18/25",e:null,L:false}],
+  "INDI07":[{p:"김현남",s:"1/26/19",e:"2/3/19",L:false},{p:"김문성",s:"12/14/19",e:"1/4/20",L:false},{p:"강소희",s:"10/15/20",e:"10/17/20",L:false},{p:"황길연",s:"10/21/21",e:"10/22/21",L:false},{p:"백영희",s:"2/26/22",e:"3/6/22",L:false},{p:"황길연",s:"2/12/23",e:"8/3/23",L:false},{p:"황길연",s:"2/23/24",e:"2/23/24",L:false},{p:"강태규",s:"2/15/25",e:null,L:false}],
+  "INDI08":[{p:"김여주",s:"6/28/19",e:"7/6/19",L:false},{p:"강소희",s:"10/20/20",e:"10/22/20",L:false},{p:"곽명호",s:"3/12/22",e:"4/3/22",L:false},{p:"황길연",s:"2/18/23",e:"4/25/23",L:false},{p:"강소희",s:"11/3/23",e:null,L:false},{p:"강소희",s:"3/21/25",e:"3/21/25",L:false},{p:"강태규",s:"12/6/25",e:"4/7/26",L:false}],
+  "INDI09":[{p:"김문성",s:"7/29/19",e:"11/21/19",L:false},{p:"강소희",s:"10/22/20",e:"10/22/20",L:false},{p:"황길연",s:"10/23/21",e:"10/26/21",L:false},{p:"김진리",s:"4/7/22",e:"6/17/22",L:false},{p:"박종일",s:"1/8/23",e:"12/7/23",L:false},{p:"강소희",s:"3/22/24",e:"10/25/24",L:false},{p:"곽재진",s:"3/14/25",e:"5/6/25",L:false},{p:"곽재진",s:"11/22/25",e:null,L:false},{p:"박정현",s:"5/1/26",e:"5/23/26",L:false}],
+  "INDI010":[{p:"김현남",s:"7/7/19",e:"7/20/19",L:false},{p:"강소희",s:"10/27/20",e:"10/30/20",L:false},{p:"황길연",s:"11/9/21",e:"11/11/21",L:false},{p:"김미중",s:"4/8/22",e:"4/15/23",L:false},{p:"강소희",s:"6/9/23",e:"7/22/23",L:false},{p:"강소희",s:"1/27/24",e:"11/1/24",L:false},{p:"강소희",s:"3/7/25",e:null,L:false}],
+  "INDI11":[{p:"박종일",s:"7/11/19",e:"7/25/19",L:false},{p:"백영희",s:"1/18/20",e:"1/25/20",L:false},{p:"강소희",s:"11/20/20",e:"11/26/20",L:false},{p:"김경주",s:"3/18/21",e:"3/18/21",L:false},{p:"강소희",s:"4/16/22",e:"6/16/22",L:false},{p:"박종일",s:"12/3/22",e:"12/10/22",L:false},{p:"강소희",s:"5/13/23",e:null,L:false},{p:"강소희",s:"8/2/25",e:null,L:false},{p:"곽재진",s:"2/13/26",e:"5/23/26",L:false}],
+  "INDI12":[{p:"강소희",s:"7/25/19",e:"10/4/19",L:false},{p:"곽명호",s:"11/20/20",e:"11/26/20",L:false},{p:"황길연",s:"11/11/21",e:"11/18/21",L:false},{p:"박정현",s:"10/16/22",e:"4/7/22",L:false},{p:"박민호",s:"2/4/23",e:"5/13/23",L:false},{p:"박정현",s:"3/23/24",e:"12/8/24",L:false},{p:"박정현",s:"2/8/25",e:"4/5/25",L:false},{p:"박민호",s:"12/6/25",e:null,L:false},{p:"박민호",s:"1/10/26",e:"4/9/26",L:false}],
+  "INDI13":[{p:"김여주",s:"7/11/19",e:"7/25/19",L:false},{p:"황길연",s:"11/12/20",e:"11/20/20",L:false},{p:"곽명호",s:"11/27/21",e:"12/25/21",L:false},{p:"박민호",s:"4/17/22",e:"5/12/22",L:false},{p:"강소희",s:"2/4/23",e:"5/13/23",L:false},{p:"황길연",s:"9/14/23",e:"9/14/23",L:false},{p:"강소희",s:"5/31/24",e:"5/31/24",L:false},{p:"강소희",s:"6/6/25",e:null,L:false},{p:"강태규",s:"2/27/26",e:"3/28/26",L:false}],
+  "INDI14":[{p:"박종일",s:"6/21/19",e:"6/27/19",L:false},{p:"황길연",s:"11/12/20",e:"11/21/20",L:false},{p:"황길연",s:"1/21/21",e:"3/27/21",L:false},{p:"박민호",s:"11/25/21",e:null,L:false},{p:"강소희",s:"7/14/22",e:"7/21/22",L:false},{p:"곽명호",s:"12/16/23",e:null,L:false},{p:"강소희",s:"5/31/24",e:"10/12/24",L:false},{p:"김진리",s:"1/22/26",e:"6/6/26",L:false}],
+  "INDI15":[{p:"박종일",s:"4/9/19",e:"7/13/19",L:false},{p:"김현남",s:"12/5/19",e:"12/13/19",L:false},{p:"강소희",s:"9/24/20",e:"9/29/20",L:false},{p:"박민호",s:"9/24/21",e:"11/29/21",L:false},{p:"김경주",s:"7/18/22",e:"12/2/22",L:false},{p:"황길연",s:"2/11/23",e:"2/11/23",L:false},{p:"황길연",s:"9/14/23",e:"9/14/23",L:false},{p:"박종일",s:"2/10/24",e:"3/29/24",L:false},{p:"박종일",s:"2/15/25",e:"10/21/25",L:false},{p:"김진리",s:"1/6/26",e:"6/6/26",L:false}],
+  "INDI16":[{p:"김문성",s:"2/21/19",e:"3/9/19",L:false},{p:"김경주",s:"12/7/19",e:"12/20/19",L:false},{p:"박민호",s:"10/1/20",e:"10/25/20",L:false},{p:"황영순",s:"11/30/21",e:"11/30/21",L:false},{p:"황영순",s:"4/12/22",e:"4/12/22",L:false},{p:"박민호",s:"7/21/22",e:"9/1/22",L:false},{p:"황길연",s:"1/1/23",e:"4/7/23",L:false},{p:"김진리",s:"9/3/23",e:"12/14/24",L:false},{p:"박정현",s:"2/15/25",e:"9/27/25",L:false},{p:"박인정",s:"3/31/26",e:"3/31/26",L:false}],
+  "INDI17":[{p:"박종일",s:"11/20/19",e:"12/25/19",L:false},{p:"백영희",s:"10/15/20",e:"11/26/20",L:false},{p:"김진리",s:"7/28/22",e:"7/29/22",L:false},{p:"없음",s:"12/11/23",e:null,L:false}],
+  "INDI18":[{p:"김문성",s:"3/2/19",e:"3/2/19",L:false},{p:"김현남",s:"11/9/19",e:"11/14/19",L:false},{p:"김경주",s:"11/15/20",e:"12/13/20",L:false},{p:"없음",s:"12/11/23",e:null,L:false}],
+  "INDI19":[{p:"박종일",s:"4/7/19",e:"5/10/19",L:false},{p:"박종일",s:"10/19/19",e:"11/22/19",L:false},{p:"김유림",s:"10/17/20",e:null,L:false},{p:"없음",s:"12/11/23",e:null,L:false}],
+  "INDI20":[{p:"박종일",s:"4/7/19",e:"4/7/19",L:false},{p:"곽명호",s:"11/17/19",e:"11/24/19",L:false},{p:"황길연",s:"7/24/20",e:"7/25/20",L:false},{p:"없음",s:"12/11/23",e:null,L:false}],
+  "BLM01":[{p:"황길연",s:"6/1/21",e:"6/1/21",L:false},{p:"강소희",s:"1/28/22",e:"2/2/22",L:false},{p:"백영희",s:"8/14/22",e:"11/3/22",L:false},{p:"강다울",s:"6/6/23",e:"9/2/23",L:false},{p:"박민호",s:"11/4/23",e:"11/4/23",L:false},{p:"박종일",s:"10/24/24",e:"10/24/24",L:false}],
+  "BLM02":[{p:"곽명호",s:"2/14/21",e:"5/1/21",L:false},{p:"곽명호",s:"12/4/21",e:"12/11/21",L:false},{p:"강소희",s:"4/26/22",e:"5/3/22",L:false},{p:"박정현",s:"10/14/22",e:"9/2/23",L:false},{p:"김미중",s:"5/25/24",e:"5/25/24",L:false},{p:"이용민",s:"5/1/25",e:"5/31/25",L:false}],
+  "BLM03":[{p:"곽명호",s:"2/6/21",e:"4/6/21",L:false},{p:"황길연",s:"9/19/21",e:"9/23/21",L:false},{p:"곽미경",s:"2/27/22",e:"5/7/22",L:false},{p:"강소희",s:"10/20/22",e:"10/25/22",L:false},{p:"황길연",s:"5/2/23",e:"5/9/23",L:false},{p:"강태규",s:"9/2/23",e:"1/6/24",L:false},{p:"강지윤",s:null,e:"10/2/25",L:false}],
+  "BLM04":[{p:"강다울",s:"6/5/21",e:"9/3/21",L:false},{p:"황길연",s:"2/4/22",e:"2/10/22",L:false},{p:"김경주",s:"11/14/22",e:"11/20/22",L:false},{p:"강소희",s:"5/19/23",e:"6/8/23",L:false},{p:"박민호",s:"11/3/23",e:"12/14/23",L:false},{p:"박민호",s:"9/14/24",e:null,L:false}],
+  "BLM05":[{p:"곽명호",s:"7/10/21",e:"7/14/21",L:false},{p:"곽명호",s:"2/18/22",e:"3/16/22",L:false},{p:"황길연",s:"7/17/22",e:"7/30/22",L:false},{p:"황길연",s:"1/27/23",e:"2/2/23",L:false},{p:"백영희",s:"10/3/23",e:"10/3/23",L:false},{p:"백영희",s:"9/26/24",e:"12/1/24",L:false},{p:"강지윤",s:"5/31/25",e:"6/21/25",L:false}],
+  "BLM06":[{p:"강다울",s:"1/7/21",e:"2/21/21",L:false},{p:"황길연",s:"12/7/21",e:"12/18/21",L:false},{p:"곽미경",s:"3/22/22",e:"8/11/23",L:false},{p:"김문성",s:"1/19/23",e:"1/19/23",L:false},{p:"황길연",s:"11/16/23",e:"11/16/23",L:false},{p:"박정현",s:"6/28/25",e:"6/28/25",L:false}],
+  "BLM07":[{p:"김여주",s:"3/31/21",e:"3/31/21",L:false},{p:"황길연",s:"9/25/21",e:"9/28/21",L:false},{p:"백영희",s:"3/10/22",e:"4/7/22",L:false},{p:"김문성",s:"10/16/22",e:"1/12/23",L:false},{p:"강다올",s:"7/27/23",e:"7/27/23",L:false},{p:"김미중",s:"4/24/25",e:"5/2/25",L:false}],
+  "BLM08":[{p:"곽명호",s:"8/15/20",e:"8/22/20",L:false},{p:"황영순",s:"9/23/21",e:"9/24/21",L:false},{p:"박종일",s:"4/23/22",e:"4/29/22",L:false},{p:"김문성",s:"11/20/22",e:"11/20/23",L:false},{p:"황길연",s:"8/18/23",e:"8/18/23",L:false},{p:"박종일",s:"6/25/25",e:"6/28/25",L:false}],
+  "BLM09":[{p:"황길연",s:"6/3/21",e:"6/6/21",L:false},{p:"강소희",s:"12/14/21",e:"12/25/21",L:false},{p:"박종일",s:"5/13/22",e:"6/5/22",L:false},{p:"황길연",s:"12/8/22",e:"12/15/22",L:false},{p:"황길연",s:"11/17/23",e:"11/17/23",L:false},{p:"구역없음",s:"10/24/24",e:"10/24/24",L:false}],
+  "BLM10":[{p:"강소희",s:"6/18/21",e:"6/22/21",L:false},{p:"황길연",s:"2/19/22",e:"2/24/22",L:false},{p:"황길연",s:"12/8/22",e:"12/10/22",L:false},{p:"곽미경",s:"7/20/23",e:"7/20/23",L:false},{p:"황길연",s:"5/14/25",e:"5/17/25",L:false}],
+  "BLMApt01":[{p:"황길연",s:"7/5/20",e:"8/6/20",L:false},{p:"박종일",s:"10/1/21",e:"10/2/21",L:false},{p:"박종일",s:"2/4/22",e:"2/4/22",L:false},{p:"김경주",s:"8/30/22",e:"9/5/22",L:false},{p:"박종일",s:"7/28/23",e:"1/12/24",L:false},{p:"강지윤",s:"4/18/25",e:"5/19/25",L:true},{p:"강누리",s:"3/19/26",e:null,L:false}],
+  "BLMApt02":[{p:"강소희",s:"11/13/20",e:"3/26/21",L:false},{p:"황영순",s:"12/30/21",e:"12/31/21",L:false},{p:"박종일",s:"5/5/22",e:"5/5/22",L:false},{p:"전현수",s:"12/28/25",e:null,L:true}],
+  "BLMApt03":[{p:"황길연",s:"6/16/20",e:"11/29/20",L:false},{p:"박인정",s:"1/28/22",e:"1/20/22",L:false},{p:"강소희",s:"12/27/22",e:"1/3/23",L:false},{p:"박정현",s:"10/22/23",e:"10/22/23",L:false},{p:"강지윤",s:"10/24/24",e:"5/23/25",L:false}],
+  "BLMApt04":[{p:"황갈연",s:"8/22/20",e:"8/27/20",L:false},{p:"박민호",s:"10/7/21",e:"10/15/21",L:false},{p:"박종일",s:"2/6/22",e:"3/11/22",L:false},{p:"김경주",s:"3/15/23",e:"3/16/23",L:false},{p:"강지윤",s:"10/24/24",e:null,L:false},{p:"곽재진",s:"2/14/26",e:null,L:false}],
+  "CAR01":[{p:"박인정",s:"3/27/19",e:"4/5/19",L:false},{p:"박종일",s:"9/7/19",e:"11/1/19",L:false},{p:"황길연",s:"8/8/20",e:"8/13/20",L:false},{p:"곽미경",s:"11/13/21",e:"9/17/22",L:false},{p:"곽미경",s:"2/25/23",e:"2/25/23",L:false},{p:"강소희",s:"10/10/23",e:"12/12/23",L:false},{p:"황길연",s:"3/30/24",e:"3/30/24",L:false},{p:"곽명호",s:"3/23/24",e:"3/24/24",L:false},{p:"황길연",s:"5/2/25",e:"5/8/25",L:false},{p:"황길연",s:"7/3/25",e:"10/18/25",L:false}],
+  "CAR02":[{p:"김여주",s:"3/27/19",e:"4/1/19",L:false},{p:"박민호",s:"8/8/19",e:"9/7/19",L:false},{p:"김문성",s:"9/27/20",e:"12/13/20",L:false},{p:"곽미경",s:"10/10/21",e:"10/23/21",L:false},{p:"박민호",s:"3/31/22",e:"10/29/22",L:false},{p:"곽미경",s:"6/17/23",e:"6/17/23",L:false},{p:"황길연",s:"11/25/23",e:"11/25/23",L:false},{p:"곽명호",s:"3/23/24",e:"10/31/24",L:false},{p:"박인정",s:"3/20/25",e:"9/6/25",L:false},{p:"곽명호",s:"7/1/25",e:"10/16/25",L:false},{p:"황길연",s:null,e:"3/7/26",L:false}],
+  "CAR03":[{p:"갈렙",s:"4/7/19",e:"4/12/19",L:false},{p:"박종일",s:"8/8/19",e:"8/10/19",L:false},{p:"강소희",s:"8/15/20",e:"8/27/20",L:false},{p:"황길연",s:"3/7/21",e:"3/7/21",L:false},{p:"백영희",s:"11/4/21",e:"11/28/21",L:false},{p:"김진리",s:"9/23/22",e:"12/21/22",L:false},{p:"곽미경",s:"4/29/23",e:"5/20/23",L:false},{p:"곽명호",s:"5/27/23",e:"5/27/23",L:false},{p:"강소희",s:"3/24/24",e:"10/25/24",L:false},{p:"박종일",s:"3/28/25",e:"4/11/25",L:false},{p:"곽재진",s:"8/12/25",e:null,L:false},{p:"박인정",s:null,e:"5/16/26",L:false}],
+  "CAR04":[{p:"이반",s:"4/7/19",e:"4/12/19",L:false},{p:"김여주",s:"8/14/19",e:"8/18/19",L:false},{p:"박종일",s:"8/14/20",e:"8/20/20",L:false},{p:"박정현",s:"3/14/21",e:"3/21/21",L:false},{p:"강소희",s:"11/4/21",e:"11/9/21",L:false},{p:"김미중",s:"3/19/22",e:"12/21/23",L:false},{p:"김문성",s:"5/19/23",e:"5/19/23",L:false},{p:"황길연",s:"12/7/23",e:"12/7/23",L:false},{p:"강소희",s:"5/4/24",e:"5/4/24",L:false},{p:"곽명호",s:"2/22/25",e:"5/27/25",L:false},{p:"박종일",s:"10/7/25",e:"10/18/25",L:false},{p:"황길연",s:null,e:"4/10/26",L:false}],
+  "CAR05":[{p:"김문성",s:"3/23/19",e:"4/14/19",L:false},{p:"김현남",s:"8/17/19",e:"9/7/19",L:false},{p:"김현남",s:"9/5/20",e:"11/29/20",L:false},{p:"박종일",s:"3/6/21",e:"4/8/21",L:false},{p:"곽명호",s:"11/6/21",e:"11/25/21",L:false},{p:"황길연",s:"4/9/22",e:"4/15/22",L:false},{p:"강소희",s:"9/3/22",e:"9/25/22",L:false},{p:"박정현",s:"12/21/22",e:"12/21/22",L:false},{p:"황길연",s:"8/5/23",e:"8/5/23",L:false},{p:"박인정",s:"5/1/24",e:"11/19/24",L:false},{p:"곽명호",s:"3/7/25",e:"6/7/25",L:false},{p:"곽명호",s:"12/6/25",e:null,L:false}],
+  "CAR06":[{p:"김문성",s:"4/7/19",e:"4/18/19",L:false},{p:"김문성",s:"9/7/20",e:"10/10/20",L:false},{p:"박종일",s:"2/27/21",e:"3/6/21",L:false},{p:"황길연",s:"11/6/21",e:"11/15/21",L:false},{p:"김미중",s:"3/31/22",e:"9/10/22",L:false},{p:"박민호",s:"1/21/23",e:"4/29/23",L:false},{p:"박민호",s:"5/11/23",e:"5/11/23",L:false},{p:"곽명호",s:"12/23/23",e:"8/26/24",L:false},{p:"백영희",s:"2/28/25",e:"4/12/25",L:false},{p:"김진리",s:"12/4/25",e:null,L:false},{p:"곽재진",s:"4/21/26",e:null,L:false}],
+  "CAR07":[{p:"박민호",s:"4/14/19",e:"4/19/19",L:false},{p:"박종일",s:"9/21/19",e:"10/5/19",L:false},{p:"김문성",s:"3/13/21",e:"3/25/21",L:false},{p:"백영희",s:"11/6/21",e:"12/26/21",L:false},{p:"곽명호",s:"4/9/22",e:"5/14/22",L:false},{p:"강소희",s:"10/30/22",e:"12/20/22",L:false},{p:"김문성",s:"4/9/23",e:"8/3/23",L:false},{p:"박종일",s:"12/9/23",e:"10/28/24",L:false},{p:"버니콜",s:"2/28/25",e:"6/17/25",L:false},{p:"곽재진",s:"11/27/25",e:null,L:false},{p:"김진리",s:"5/1/26",e:null,L:false}],
+  "CIN01":[{p:"황길연",s:"1/5/21",e:"1/12/21",L:false},{p:"JerryCho",s:"7/14/21",e:"7/31/21",L:false},{p:"JerryCho",s:"10/11/21",e:"12/22/21",L:false},{p:"황길연",s:"5/12/22",e:"5/19/22",L:false},{p:"백영희",s:"2/2/23",e:"2/23/23",L:false},{p:"강지윤",s:"12/19/24",e:"5/27/25",L:true},{p:"황길연",s:"2/5/26",e:"2/19/26",L:true}],
+  "CIN02":[{p:"황길연",s:"7/15/21",e:"7/20/21",L:false},{p:"JerryCho",s:"10/18/21",e:"12/22/21",L:false},{p:"강소희",s:"5/17/22",e:"5/28/22",L:false},{p:"황길연",s:"10/18/22",e:"11/11/22",L:false},{p:"곽미경",s:"4/20/23",e:"5/18/23",L:false},{p:"강태규",s:"10/20/23",e:"12/14/23",L:true}],
+  "CIN03":[{p:"황길연",s:"1/15/21",e:"1/21/21",L:false},{p:"JerryCho",s:"7/14/21",e:null,L:false},{p:"백영희",s:"8/12/22",e:"9/15/22",L:false},{p:"백영희",s:"1/26/23",e:"1/28/23",L:false},{p:"황길연",s:"2/26/26",e:"2/26/26",L:true}],
+  "CIN04":[{p:"황길연",s:"1/21/21",e:"1/31/21",L:false},{p:"JerryCho",s:"8/14/21",e:"10/18/21",L:false},{p:"황길연",s:"7/14/22",e:"8/12/22",L:false},{p:"황길연",s:"1/3/23",e:"1/5/23",L:false},{p:"김경주",s:"9/28/23",e:"9/28/23",L:false},{p:"박민호",s:"7/11/24",e:"7/11/24",L:false},{p:"황길연",s:"1/8/26",e:"4/26/26",L:true}],
+  "CIN05":[{p:"김여주",s:"4/13/21",e:"4/25/21",L:false},{p:"JerryCho",s:"10/23/21",e:"12/14/21",L:false},{p:"황길연",s:"5/17/22",e:"5/31/22",L:false},{p:"강소희",s:"10/8/22",e:"11/12/22",L:false},{p:"이용민",s:"1/5/23",e:"6/1/23",L:false},{p:"박민호",s:"9/26/24",e:"4/17/25",L:false},{p:"황길연",s:"1/8/26",e:"1/27/26",L:true}],
+  "CIN06":[{p:"뱍종일",s:"2/12/21",e:"4/11/21",L:false},{p:"JerryCho",s:"10/12/21",e:"10/23/21",L:false},{p:"박종일",s:"5/20/22",e:"6/3/22",L:false},{p:"황길연",s:"6/13/23",e:"6/15/22",L:false},{p:"황길연",s:"6/15/23",e:"6/15/23",L:false},{p:"강소희",s:"11/1/24",e:"11/30/24",L:false},{p:"황길연",s:"2/19/26",e:"4/18/26",L:true}],
+  "CIN07":[{p:"곽미경",s:"1/23/21",e:"1/24/21",L:false},{p:"JerryCho",s:"7/23/21",e:"10/15/21",L:false},{p:"박민호",s:"8/13/22",e:"10/13/22",L:false},{p:"김경주",s:"7/20/23",e:"7/20/23",L:false},{p:"강다올",s:"11/1/24",e:"11/30/24",L:false},{p:"황길연",s:"2/12/26",e:"3/19/26",L:true}],
+  "CIN08":[{p:"강소희",s:"1/28/21",e:"4/13/21",L:false},{p:"JerryCho",s:"10/19/21",e:null,L:false},{p:"황길연",s:"8/26/22",e:"8/27/22",L:false},{p:"황길연",s:"1/10/23",e:"1/13/23",L:false},{p:"백영희",s:"10/20/23",e:"10/20/23",L:false},{p:"강다올",s:"8/25/24",e:"8/25/24",L:false},{p:"황길연",s:"2/13/26",e:"3/26/26",L:true}],
+  "CIN09":[{p:"황길연",s:"7/20/21",e:"7/23/21",L:false},{p:"JerryCho",s:"10/12/21",e:"10/23/21",L:false},{p:"황길연",s:"8/10/22",e:"11/5/22",L:false},{p:"황길연",s:"4/4/23",e:"4/11/23",L:false},{p:"곽미경",s:"11/2/23",e:"11/2/23",L:false},{p:"강소희",s:"1/15/25",e:"1/24/25",L:false},{p:"황길연",s:"1/8/26",e:"4/26/26",L:true}],
+  "CIN10":[{p:"백영희",s:"4/29/21",e:"6/19/21",L:false},{p:"JerryCho",s:"10/18/21",e:null,L:false},{p:"황길연",s:"7/2/22",e:"7/2/22",L:false},{p:"박민호",s:"12/23/22",e:"6/29/23",L:false},{p:"황영순",s:"12/19/23",e:"12/19/23",L:false},{p:"강소희",s:"4/30/25",e:"6/26/25",L:false}],
+  "CIN11":[{p:"황길연",s:"2/12/21",e:"3/19/21",L:false},{p:"JerryCho",s:"10/20/21",e:"10/27/21",L:false},{p:"강다울",s:"7/15/22",e:"9/27/22",L:false},{p:"곽미경",s:"3/16/23",e:"3/30/23",L:false},{p:"강태규",s:"10/22/23",e:"10/22/23",L:true},{p:"강다올",s:"5/3/24",e:"6/19/25",L:false},{p:"황길연",s:"2/26/26",e:"2/26/26",L:true}],
+  "CIN12":[{p:"백영희",s:"2/25/21",e:"4/8/21",L:false},{p:"JerryCho",s:"10/13/21",e:"10/30/21",L:false},{p:"백영희",s:"5/27/22",e:"12/15/22",L:false},{p:"황길연",s:"4/18/23",e:"4/19/23",L:false},{p:"황길연",s:"11/2/23",e:"5/23/24",L:false},{p:"강소희",s:"2/20/25",e:"2/20/25",L:false},{p:"강소희",s:"11/6/25",e:null,L:false}],
+  "CIN13":[{p:"박종일",s:"3/9/21",e:"3/20/21",L:false},{p:"JerryCho",s:"9/30/21",e:"10/22/21",L:false},{p:"백영희",s:"5/27/22",e:"5/27/22",L:false},{p:"황길연",s:"11/15/22",e:"11/22/22",L:false},{p:"강소희",s:"5/27/23",e:"6/1/23",L:true},{p:"강소희",s:"10/16/24",e:"10/16/24",L:false},{p:"황길연",s:"9/25/25",e:"10/2/25",L:false}],
+  "CIN14":[{p:"백영희",s:"3/9/21",e:"3/18/21",L:false},{p:"JerryCho",s:"10/13/21",e:"10/27/21",L:false},{p:"백영희",s:"6/9/22",e:"7/28/22",L:false},{p:"박민호",s:"10/27/23",e:"11/5/22",L:false},{p:"황길연",s:"7/28/23",e:"7/28/23",L:true},{p:"강소희",s:"10/16/24",e:"10/16/24",L:false},{p:"황길연",s:"9/25/25",e:"10/2/25",L:false}],
+  "CIN15":[{p:"황길연",s:"4/4/21",e:"5/9/21",L:false},{p:"JerryCho",s:"10/20/21",e:"10/30/21",L:false},{p:"강소희",s:"6/14/22",e:"6/21/22",L:false},{p:"황길연",s:"10/2/23",e:"10/4/22",L:false},{p:"곽미경",s:"1/27/23",e:"3/9/23",L:false},{p:"황영순",s:"10/12/23",e:"10/12/23",L:false},{p:"강태규",s:"12/9/25",e:null,L:false}],
+  "CIN16":[{p:"강소희",s:"2/19/21",e:"5/19/21",L:false},{p:"JerryCho",s:"10/14/21",e:"12/2/21",L:false},{p:"박민호",s:"7/5/22",e:"8/12/22",L:false},{p:"강소희",s:"1/26/23",e:"2/2/23",L:false},{p:"강소희",s:"9/7/23",e:"9/7/23",L:true},{p:"강소희",s:"8/23/25",e:"4/19/25",L:true}],
+  "CIN17":[{p:"김문성",s:"2/18/21",e:"4/2/21",L:false},{p:"JerryCho",s:"10/14/21",e:"10/23/21",L:false},{p:"황길연",s:"6/2/22",e:"6/9/22",L:false},{p:"없음",s:"6/18/23",e:null,L:false}],
+  "CIN18":[{p:"백영희",s:"1/31/21",e:"4/4/21",L:false},{p:"JerryCho",s:"10/15/21",e:"10/29/21",L:false},{p:"없음",s:"6/18/23",e:null,L:false}],
+  "CINApt01":[{p:"황길연",s:"4/6/21",e:"4/8/21",L:false},{p:"JerryCho",s:"10/15/21",e:"10/15/21",L:false},{p:"김경주",s:"8/25/22",e:"8/25/22",L:false},{p:"강태규",s:"5/28/25",e:"5/28/25",L:false}],
+  "EVL01":[{p:"박민호",s:"4/8/21",e:"6/12/21",L:false},{p:"황영순",s:"1/23/22",e:"2/1/22",L:false},{p:"강소희",s:"5/7/22",e:"5/12/22",L:false},{p:"황길연",s:"10/11/22",e:"10/14/22",L:false},{p:"황길연",s:"2/21/23",e:"3/2/23",L:false},{p:"강소희",s:"11/21/23",e:"11/21/23",L:true},{p:"황길연",s:"10/3/24",e:"10/3/24",L:false}],
+  "EVL02":[{p:"백영희",s:"4/8/21",e:"4/10/21",L:false},{p:"황길연",s:"10/26/21",e:"10/28/21",L:false},{p:"황길연",s:"4/3/22",e:"4/7/22",L:false},{p:"김미중",s:"9/13/22",e:"9/20/22",L:false},{p:"강태규",s:"4/3/23",e:"4/16/23",L:false},{p:"강소희",s:"11/28/23",e:"11/28/23",L:true},{p:"니콜벌",s:"11/17/24",e:"11/17/24",L:false}],
+  "FW01":[{p:"백영희",s:"4/16/21",e:"6/29/21",L:false},{p:"황길연",s:"11/11/21",e:"11/19/21",L:false},{p:"박종일",s:"4/5/22",e:"4/7/22",L:false},{p:"김미중",s:"7/14/22",e:"7/14/22",L:false},{p:"강소희",s:"2/23/23",e:"3/11/23",L:false},{p:"황길연",s:"6/28/23",e:"6/28/23",L:false},{p:"강소희",s:"3/12/24",e:"6/29/24",L:false},{p:"황길연",s:"7/24/25",e:"7/24/25",L:false}],
+  "FW02":[{p:"강소희",s:"6/25/21",e:"7/10/21",L:false},{p:"황길연",s:"11/19/21",e:"11/25/21",L:false},{p:"김상훈",s:"4/3/22",e:"5/22/22",L:false},{p:"김미중",s:"10/25/22",e:"12/23/22",L:false},{p:"강소희",s:"3/18/23",e:"4/27/23",L:false},{p:"황길연",s:"3/12/24",e:"6/22/24",L:false}],
+  "FW03":[{p:"백영희",s:"4/15/21",e:"4/18/21",L:false},{p:"곽명호",s:"2/2/22",e:"2/6/22",L:false},{p:"김미중",s:"9/23/22",e:"10/2/22",L:false},{p:"강소희",s:"3/7/23",e:"3/14/23",L:true},{p:"황길연",s:"3/14/24",e:"3/14/24",L:false}],
+  "FW04":[{p:"강소희",s:"4/15/21",e:"7/31/21",L:false},{p:"곽명호",s:"2/2/22",e:"2/4/22",L:false},{p:"황길연",s:"3/14/23",e:"3/16/23",L:true},{p:"강태규",s:"3/14/24",e:"3/14/24",L:false}],
+  "GD01":[{p:"황길연",s:"6/24/21",e:"6/27/21",L:false},{p:"황영순",s:"1/18/22",e:"1/22/22",L:false},{p:"김상훈",s:"5/22/22",e:"11/25/22",L:false},{p:"백영희",s:"1/26/23",e:"1/28/23",L:false},{p:"박민호",s:"6/29/23",e:"6/29/23",L:false},{p:"이용민",s:"3/17/24",e:"6/27/24",L:false},{p:"강소희",s:"1/28/25",e:"3/22/25",L:false},{p:"강태규",s:"3/1/25",e:"10/25/25",L:false},{p:"김진리",s:"12/6/25",e:null,L:false}],
+  "FIS01":[{p:"박종일",s:"3/23/19",e:"4/4/19",L:false},{p:"박종일",s:"8/7/19",e:"8/17/19",L:false},{p:"백영희",s:"8/20/20",e:"8/20/20",L:false},{p:"백영희",s:"2/27/21",e:"3/20/21",L:false},{p:"박종일",s:"6/27/21",e:"7/1/21",L:false},{p:"박민호",s:"11/4/21",e:"11/20/21",L:false},{p:"김경주",s:"7/21/22",e:"1/7/23",L:false},{p:"곽명호",s:"5/26/23",e:"6/3/23",L:false},{p:"강소희",s:"3/16/24",e:"3/16/24",L:false},{p:"김진리",s:"8/15/24",e:"8/15/24",L:false},{p:"버니콜",s:"3/1/25",e:"4/9/25",L:false}],
+  "FIS02":[{p:"김문성",s:"3/23/19",e:"4/5/19",L:false},{p:"박종일",s:"8/7/19",e:"8/11/19",L:false},{p:"황길연",s:"8/27/20",e:"9/3/20",L:false},{p:"곽미경",s:"2/27/21",e:"3/18/21",L:false},{p:"구미꼬세스나",s:"11/6/21",e:"4/10/22",L:false},{p:"강소희",s:"7/9/22",e:"7/16/22",L:false},{p:"김문성",s:"1/29/23",e:"3/26/23",L:false},{p:"박종일",s:"6/16/23",e:"6/17/23",L:false},{p:"곽명호",s:"11/18/23",e:"11/18/23",L:false},{p:"곽명호",s:"3/16/24",e:"10/1/24",L:false},{p:"박정현",s:"2/1/25",e:"4/12/25",L:false},{p:"황길연",s:"7/4/25",e:"9/5/25",L:false}],
+  "FIS03":[{p:"김현남",s:"3/16/19",e:"4/4/19",L:false},{p:"김문성",s:"8/9/19",e:"8/11/19",L:false},{p:"강소희",s:"8/27/20",e:"9/4/20",L:false},{p:"곽명호",s:"2/27/21",e:"3/7/21",L:false},{p:"김문성",s:"11/21/21",e:"12/16/21",L:false},{p:"황길연",s:"3/19/22",e:"4/2/22",L:false},{p:"김미중",s:"1/6/23",e:"1/6/23",L:false},{p:"김미중",s:"3/11/23",e:"3/11/23",L:false},{p:"황길연",s:"8/24/23",e:"8/24/23",L:false},{p:"황길연",s:"3/7/24",e:"3/7/24",L:false},{p:"황길연",s:"11/30/24",e:"11/30/24",L:false},{p:"곽명호",s:"3/22/25",e:null,L:false},{p:"강다올",s:null,e:"7/3/25",L:false}],
+  "FIS04":[{p:"라울",s:"3/23/19",e:"3/25/19",L:false},{p:"김현남",s:"8/10/19",e:"9/14/19",L:false},{p:"강소희",s:"9/11/20",e:"9/26/20",L:false},{p:"김문성",s:"3/7/21",e:"3/15/21",L:false},{p:"김경주",s:"11/28/21",e:"12/26/21",L:false},{p:"강소희",s:"5/3/22",e:"5/17/22",L:false},{p:"곽명호",s:"9/24/22",e:"10/22/22",L:false},{p:"황길연",s:"3/11/23",e:"4/14/23",L:false},{p:"곽명호",s:"10/7/23",e:"10/7/23",L:false},{p:"박종일",s:"3/2/24",e:"11/16/24",L:false},{p:"김미중",s:"3/15/25",e:"3/29/25",L:false}],
+  "FIS05":[{p:"박민호",s:"12/9/18",e:"5/4/19",L:false},{p:"박민호",s:"8/16/19",e:"8/23/19",L:false},{p:"황길연",s:"9/10/20",e:"9/19/20",L:false},{p:"김여주",s:"3/2/21",e:"3/25/21",L:false},{p:"강소희",s:"11/11/21",e:"12/3/21",L:false},{p:"황길연",s:"3/19/22",e:"4/1/22",L:false},{p:"김미중",s:"1/13/23",e:"1/28/23",L:false},{p:"김미중",s:"4/1/23",e:"4/1/23",L:false},{p:"강소희",s:"9/30/23",e:"9/30/23",L:false},{p:"박인정",s:"12/25/24",e:"11/1/25",L:false}],
+  "NOB01":[{p:"박종일",s:"4/21/19",e:"4/26/19",L:false},{p:"박민호",s:"10/25/19",e:"10/31/19",L:false},{p:"황길연",s:"11/22/20",e:"11/26/20",L:false},{p:"황길연",s:"3/4/21",e:"3/5/21",L:false},{p:"강다울",s:"11/6/21",e:"11/21/21",L:false},{p:"박종일",s:"4/1/22",e:"4/7/22",L:false},{p:"강다울",s:"7/1/22",e:"7/14/22",L:false},{p:"박종일",s:"7/1/23",e:"7/1/23",L:false},{p:"황길연",s:"1/18/25",e:"4/18/25",L:false},{p:"박정현",s:"7/5/25",e:"10/31/25",L:false}],
+  "NOB02":[{p:"박종일",s:"3/24/19",e:"4/5/19",L:false},{p:"박종일",s:"10/3/19",e:"10/20/19",L:false},{p:"강소희",s:"7/10/20",e:"7/11/20",L:false},{p:"황길연",s:"3/4/21",e:"5/25/21",L:false},{p:"황길연",s:"4/5/22",e:"4/5/22",L:false},{p:"박종일",s:"3/25/23",e:"3/25/23",L:false},{p:"박민호",s:"3/21/24",e:"3/21/24",L:false},{p:"황길연",s:"11/1/25",e:null,L:false}],
+  "NOB03":[{p:"박민호",s:"4/21/19",e:"5/3/19",L:false},{p:"강소희",s:"10/24/19",e:"11/1/19",L:false},{p:"강소희",s:"7/26/20",e:"7/31/20",L:false},{p:"백영희",s:"3/16/21",e:"3/17/21",L:false},{p:"김경주",s:"11/13/21",e:"11/13/21",L:false},{p:"박인정",s:"4/16/22",e:"4/16/22",L:false},{p:"강소희",s:"6/7/25",e:"6/17/25",L:false},{p:"곽재진",s:"10/24/25",e:"10/25/25",L:false}],
+  "LAF01":[{p:"백영희",s:"2/10/22",e:"3/24/22",L:false},{p:"김문성",s:"11/5/22",e:"12/18/22",L:false},{p:"김진리",s:"6/3/23",e:"6/3/23",L:false},{p:"백영희",s:"3/23/25",e:null,L:false}],
+  "LAF02":[{p:"박종일",s:"1/21/21",e:"1/21/21",L:false},{p:"박종일",s:"4/16/22",e:"4/16/22",L:false},{p:"김경주",s:"11/30/22",e:"11/30/22",L:false},{p:"황길연",s:"10/7/23",e:"10/7/23",L:false},{p:"박종일",s:"5/3/25",e:null,L:false}],
+  "LAF03":[{p:"박종일",s:"2/12/22",e:"2/20/22",L:false},{p:"박민호",s:"7/16/22",e:"7/28/22",L:false},{p:"황길연",s:"12/1/22",e:"12/13/22",L:false},{p:"강태규",s:"8/3/23",e:"8/3/23",L:false},{p:"황길연",s:"10/7/23",e:"10/7/23",L:false},{p:"황길연",s:"8/31/24",e:"8/31/24",L:false},{p:"박종일",s:"6/21/25",e:"6/21/25",L:false},{p:"박인정",s:"9/27/25",e:null,L:false}],
+  "LAF04":[{p:"박종일",s:"1/27/22",e:"4/15/22",L:false},{p:"김문성",s:"9/5/22",e:"9/5/22",L:false},{p:"황길연",s:"10/7/23",e:"10/7/23",L:false},{p:"황길연",s:"9/20/24",e:"11/14/24",L:false},{p:"박종일",s:"5/3/25",e:"6/21/25",L:false}],
+  "LAF05":[{p:"황길연",s:"1/22/22",e:"2/26/22",L:false},{p:"황길연",s:"7/1/22",e:"7/1/22",L:false},{p:"박민호",s:"6/3/23",e:"5/6/23",L:false},{p:"황길연",s:"10/7/23",e:"10/7/23",L:false},{p:"박민호",s:"3/30/24",e:"3/30/24",L:false},{p:"박민호",s:"5/3/25",e:"5/29/25",L:false},{p:"강태규",s:"5/30/26",e:"6/10/26",L:false}],
+  "LAF06":[{p:"황길연",s:"10/10/21",e:"10/10/21",L:false},{p:"황길연",s:"5/5/22",e:"5/29/22",L:false},{p:"황길연",s:"1/3/23",e:"1/12/23",L:false},{p:"김미중",s:"6/7/25",e:null,L:false}],
+  "LAF07":[{p:"황길연",s:"12/28/21",e:"1/1/22",L:false},{p:"강소희",s:"8/26/22",e:"9/15/22",L:false},{p:"김문성",s:"1/20/23",e:"12/7/23",L:false},{p:"황길연",s:"2/27/26",e:"2/27/26",L:true}],
+  "LAF08":[{p:"황길연",s:"1/1/22",e:"1/7/22",L:false},{p:"강다울",s:"8/6/22",e:"9/29/22",L:false},{p:"이용민",s:"2/4/23",e:null,L:false},{p:"황길연",s:"3/5/26",e:"3/5/26",L:true}],
+  "LAFApt01":[{p:"황길연",s:"4/23/22",e:"4/28/22",L:false},{p:"김경주",s:"12/8/22",e:"12/15/22",L:false},{p:"강소희",s:"6/7/25",e:"6/7/25",L:false},{p:"박정현",s:"9/14/25",e:"9/23/25",L:false}],
+  "LAFApt02":[{p:"황영순",s:"10/19/21",e:"10/22/21",L:false},{p:"황길연",s:"4/28/22",e:"5/7/22",L:false},{p:"이용민",s:"10/28/22",e:"7/13/23",L:false},{p:"황길연",s:"10/5/23",e:"10/5/23",L:false}],
+  "LAFApt03":[{p:"박종일",s:"7/2/21",e:"7/30/21",L:false},{p:"황길연",s:"1/7/22",e:"1/20/22",L:false},{p:"황길연",s:"8/5/22",e:"8/7/22",L:false},{p:"황길연",s:"10/5/23",e:"10/5/23",L:false}],
+  "LAFApt04":[{p:"황영순",s:"7/23/21",e:"7/27/21",L:false},{p:"황길연",s:"4/29/22",e:"5/12/22",L:false},{p:"김경주",s:"1/23/23",e:"2/4/23",L:false},{p:"강형애",s:"10/16/25",e:null,L:false}],
+  "LAFApt05":[{p:"박종일",s:"1/2/22",e:"1/23/22",L:false},{p:"박종일",s:"9/23/22",e:"10/20/22",L:false},{p:"박종일",s:"4/6/23",e:"12/7/23",L:false},{p:"강태규",s:"12/2/23",e:"12/14/24",L:false}],
+  "LAFApt06":[{p:"박종일",s:"1/15/21",e:"1/22/21",L:false},{p:"황영순",s:"12/16/21",e:"12/24/21",L:false},{p:"김진리",s:"4/23/22",e:"8/7/22",L:false},{p:"황길연",s:"5/18/23",e:"6/13/23",L:false},{p:"강태규",s:"12/2/23",e:"12/14/24",L:false}],
+  "LAFApt07":[{p:"황영순",s:"11/7/20",e:"11/12/20",L:false},{p:"박종일",s:"12/17/21",e:"12/24/21",L:false},{p:"김미중",s:"8/2/22",e:"8/4/22",L:false},{p:"김경주",s:"6/1/23",e:"6/1/23",L:false},{p:"곽화옥",s:"9/18/25",e:null,L:false}],
+  "LAFApt08":[{p:"곽영심",s:"8/7/20",e:"11/28/20",L:false},{p:"강소희",s:"1/16/22",e:"1/28/22",L:false},{p:"김경주",s:"11/4/22",e:"11/5/22",L:false},{p:"김경주",s:"1/5/23",e:"2/5/23",L:false},{p:"강누리",s:"9/20/25",e:"9/22/25",L:false}],
+  "LAFApt09":[{p:"강소희",s:"12/12/20",e:"1/30/21",L:false},{p:"박종일",s:"10/14/22",e:"10/27/22",L:false},{p:"강소희",s:"6/8/23",e:"8/31/23",L:false}],
+  "LAFApt10":[{p:"김여주",s:"12/13/20",e:"12/31/20",L:false},{p:"박종일",s:"4/16/22",e:"7/1/22",L:false},{p:"강다올",s:"3/11/23",e:"6/6/23",L:false},{p:"곽미경",s:"9/28/23",e:"9/28/23",L:false},{p:"박종일",s:"9/27/25",e:null,L:false}],
+  "LAFApt11":[{p:"황길연",s:"10/28/22",e:"11/5/22",L:false},{p:"황영순",s:"5/13/22",e:"5/13/22",L:false},{p:"박인정",s:"10/27/22",e:"6/23/23",L:false},{p:"강소희",s:"10/17/23",e:"10/17/23",L:false},{p:"백영희",s:"12/4/25",e:"12/4/25",L:false}],
+  "Gary01":[{p:"곽명호",s:"12/4/20",e:"6/19/21",L:false},{p:"황길연",s:"2/3/22",e:"2/12/22",L:false},{p:"황길연",s:"7/9/22",e:"7/28/22",L:false},{p:"곽명호",s:"11/12/22",e:"11/12/22",L:false},{p:"강소희",s:"11/28/23",e:"11/28/23",L:true},{p:"전현수",s:"12/28/25",e:null,L:true}],
+  "Gary02":[{p:"김문성",s:"6/5/21",e:"9/19/21",L:false},{p:"강소희",s:"3/31/22",e:"3/31/22",L:false},{p:"김미중",s:"7/8/22",e:"8/7/22",L:false},{p:"강소희",s:"1/12/23",e:"1/26/23",L:false},{p:"곽미경",s:"10/5/23",e:"10/5/23",L:true},{p:"강지윤",s:"8/26/25",e:"9/29/25",L:true}],
+  "Gary03":[{p:"백영희",s:"6/13/21",e:"6/26/21",L:false},{p:"황길연",s:"12/2/21",e:"12/7/21",L:false},{p:"김미중",s:"5/12/22",e:"6/24/22",L:false},{p:"황길연",s:"2/2/23",e:"2/23/23",L:false},{p:"백영희",s:"10/26/23",e:"9/19/24",L:true},{p:"강다올",s:"8/18/25",e:null,L:true}],
+  "Gary04":[{p:"황길연",s:"7/10/21",e:"7/14/21",L:false},{p:"백영희",s:"5/28/22",e:"5/29/22",L:false},{p:"곽명호",s:"1/3/23",e:"1/5/23",L:false},{p:"강다올",s:"11/23/23",e:"5/7/24",L:true},{p:"백영희",s:"3/13/25",e:null,L:false}],
+  "Gary05":[{p:"박인정",s:"6/25/21",e:"7/11/21",L:false},{p:"황길연",s:"11/5/21",e:"11/20/21",L:false},{p:"강소희",s:"5/31/22",e:"6/14/22",L:false},{p:"백영희",s:"11/20/22",e:"1/12/23",L:false},{p:"황길연",s:"8/18/23",e:"8/18/23",L:true},{p:"황영순",s:"8/8/24",e:"8/15/24",L:false},{p:"강소희",s:"7/25/25",e:"8/21/25",L:false}],
+  "SB01":[{p:"백영희",s:"2/2/21",e:"4/10/21",L:false},{p:"황길연",s:"10/28/21",e:"12/16/21",L:false},{p:"황길연",s:"6/15/23",e:"6/20/23",L:false},{p:"황길연",s:"6/28/23",e:"6/28/23",L:false},{p:"박인정",s:"1/23/25",e:"2/27/25",L:true}],
+  "SB02":[{p:"황길연",s:"4/13/21",e:"5/11/21",L:false},{p:"강다울",s:"1/15/22",e:"7/1/22",L:false},{p:"강소희",s:"10/27/22",e:"11/15/22",L:false},{p:"강태규",s:"4/13/23",e:null,L:true},{p:"강지윤",s:"9/18/25",e:"10/17/25",L:true}],
+  "SB03":[{p:"황길연",s:"7/3/21",e:"7/10/21",L:false},{p:"박민호",s:"1/7/22",e:"4/7/22",L:false},{p:"황길연",s:"10/28/22",e:"11/4/22",L:false},{p:"김경주",s:"5/4/23",e:"5/11/23",L:false},{p:"박민호",s:"1/18/24",e:"11/3/24",L:true},{p:"박인정",s:"6/12/25",e:null,L:true}],
+  "SB04":[{p:"강소희",s:"4/17/21",e:"6/2/21",L:false},{p:"황길연",s:"1/14/22",e:"4/22/22",L:false},{p:"강소희",s:"8/14/22",e:"12/23/22",L:false},{p:"박민호",s:"6/8/23",e:"2/29/24",L:true},{p:"강지윤",s:"11/17/25",e:null,L:false}],
+  "SB05":[{p:"강소희",s:"12/31/20",e:"1/21/21",L:false},{p:"곽명호",s:"12/19/21",e:"1/2/22",L:false},{p:"강다울",s:"8/25/22",e:"8/20/22",L:false},{p:"박종일",s:"3/17/23",e:"4/11/23",L:false},{p:"황길연",s:"6/22/23",e:"6/28/23",L:false},{p:"백영희",s:"2/1/24",e:"8/11/24",L:true}],
+  "INDI_N01":[{p:"백영희",s:"1/9/21",e:"4/2/21",L:false},{p:"강소희",s:"10/24/21",e:"10/28/21",L:false},{p:"황길연",s:"3/12/22",e:"3/22/22",L:false},{p:"강소희",s:"9/23/22",e:"10/2/22",L:false},{p:"황길연",s:"6/22/23",e:"6/28/23",L:false},{p:"강태규",s:"6/20/24",e:"6/20/24",L:false},{p:"강소희",s:"8/17/24",e:"1/9/25",L:false}],
+  "INDI_N02":[{p:"황길연",s:"4/3/21",e:"4/3/21",L:false},{p:"박민호",s:"12/26/21",e:"1/29/22",L:false},{p:"황길연",s:"7/28/22",e:"7/29/22",L:false},{p:"김진리",s:"3/16/23",e:"7/18/23",L:false}],
+  "INDI_N03":[{p:"황길연",s:"12/30/20",e:"12/31/20",L:false},{p:"박민호",s:"10/21/21",e:"11/4/21",L:false},{p:"황길연",s:"4/11/22",e:"4/11/22",L:false},{p:"박종일",s:"2/4/23",e:"2/4/23",L:false},{p:"곽미경",s:"8/3/23",e:"8/3/23",L:false},{p:"박종일",s:"3/7/24",e:"12/14/24",L:false},{p:"강소희",s:"8/23/25",e:"11/22/25",L:false}],
+  "INDI_N04":[{p:"황길연",s:"3/23/21",e:"3/25/21",L:false},{p:"곽명호",s:"9/18/21",e:"10/10/21",L:false},{p:"강소희",s:"3/10/22",e:"3/17/22",L:false},{p:"김문성",s:"12/9/22",e:"12/16/22",L:false},{p:"황길연",s:"3/21/23",e:"3/23/23",L:false},{p:"김진리",s:"9/10/23",e:"11/29/24",L:false},{p:"김진리",s:"4/26/25",e:"11/15/25",L:false}],
+  "INDI_N05":[{p:"곽미경",s:"5/2/21",e:"5/21/21",L:false},{p:"강소희",s:"2/22/22",e:"3/4/22",L:false},{p:"박종일",s:"10/15/22",e:"11/6/23",L:false},{p:"김미중",s:"5/12/23",e:"5/12/23",L:false},{p:"박종일",s:"12/7/23",e:"12/7/23",L:false},{p:"황길연",s:"3/7/24",e:"9/6/24",L:false},{p:"김진리",s:"11/9/25",e:"11/15/25",L:false}],
+  "INDI_S01":[{p:"강소희",s:"12/26/20",e:"2/21/21",L:false},{p:"강소희",s:"12/5/21",e:"12/9/21",L:false},{p:"황길연",s:"4/12/22",e:"4/12/22",L:false},{p:"김경주",s:"9/23/22",e:"10/2/22",L:false},{p:"황길연",s:"3/23/23",e:"3/23/23",L:false},{p:"백영희",s:"1/2/25",e:"1/2/25",L:false}],
+  "INDI_S02":[{p:"백영희",s:"6/20/20",e:"6/21/20",L:false},{p:"강소희",s:"12/9/21",e:"12/25/21",L:false},{p:"황길연",s:"4/12/22",e:"4/12/22",L:false},{p:"김진리",s:"7/28/22",e:"8/10/22",L:false},{p:"김진리",s:"4/16/23",e:"4/16/23",L:false},{p:"황길연",s:"9/14/23",e:"9/14/23",L:false},{p:"강소희",s:"1/9/25",e:"1/10/25",L:false}],
+  "INDI_S03":[{p:"황길연",s:"3/26/21",e:"3/28/21",L:false},{p:"백영희",s:"12/30/21",e:"1/20/22",L:false},{p:"황길연",s:"7/21/22",e:"10/22/22",L:false},{p:"박종일",s:"2/4/23",e:"2/4/23",L:false},{p:"강소희",s:"5/9/23",e:"5/9/23",L:false},{p:"박종일",s:"11/2/24",e:"11/2/24",L:false},{p:"박종일",s:"3/8/25",e:"3/8/25",L:false}],
+  "INDI_S04":[{p:"황영순",s:"4/1/21",e:"4/1/21",L:false},{p:"강소희",s:"12/4/21",e:"12/4/21",L:false},{p:"황길연",s:"4/11/22",e:"4/11/22",L:false},{p:"강소희",s:"10/7/22",e:"12/20/22",L:false},{p:"황길연",s:"3/21/23",e:"3/23/23",L:false},{p:"강태규",s:"11/8/25",e:null,L:false}],
+  "INDI_S05":[{p:"박민호",s:"7/1/21",e:"8/26/21",L:false},{p:"황길연",s:"2/24/22",e:"2/26/22",L:false},{p:"강소희",s:"7/2/22",e:"7/9/22",L:false},{p:"김경주",s:"10/15/22",e:"12/20/22",L:false},{p:"김미중",s:"5/12/23",e:"5/12/23",L:false},{p:"없음",s:"12/11/23",e:null,L:false}],
+  "INDI_S06":[{p:"황길연",s:"3/28/21",e:"3/30/21",L:false},{p:"강소희",s:"12/4/21",e:"12/5/21",L:false},{p:"황길연",s:"4/12/22",e:"4/12/22",L:false},{p:"박종일",s:"2/24/23",e:"3/30/23",L:false},{p:"박종일",s:"9/30/23",e:"1/12/24",L:false},{p:"이용민",s:"6/14/24",e:"6/14/25",L:false}],
+  "INDI_S07":[{p:"강소희",s:"1/15/21",e:"1/24/21",L:false},{p:"강소희",s:"8/21/21",e:"8/28/21",L:false},{p:"강소희",s:"7/2/22",e:"7/2/22",L:false},{p:"황길연",s:"9/14/23",e:"9/14/23",L:false},{p:"황영순",s:"3/6/25",e:"3/6/25",L:false}],
+  "KKMO01":[{p:"김경주",s:"3/28/21",e:"4/11/21",L:false},{p:"박종일",s:"2/3/22",e:"2/4/22",L:false},{p:"백영희",s:"7/17/22",e:null,L:false},{p:"김문성",s:"12/4/22",e:"12/27/22",L:false},{p:"김문성",s:"3/25/24",e:"3/20/25",L:false},{p:"김문성",s:"4/1/25",e:null,L:false}],
+  "KKMO02":[{p:"김문성",s:"5/29/25",e:null,L:false},{p:"박정현",s:"5/29/25",e:"9/18/25",L:false}],
+  "NA01":[{p:"황길연",s:"4/17/21",e:"5/22/21",L:false},{p:"곽명호",s:"1/8/22",e:"2/26/22",L:false},{p:"강소희",s:"7/17/22",e:"10/18/22",L:false},{p:"황길연",s:"7/28/23",e:"7/28/23",L:false},{p:"강소희",s:"3/20/25",e:"3/20/25",L:false}],
+  "NA02":[{p:"황길연",s:"5/22/21",e:"5/25/21",L:false},{p:"황영순",s:"2/3/22",e:"2/4/22",L:false},{p:"강소희",s:"9/29/22",e:"9/29/22",L:false},{p:"황길연",s:"10/5/23",e:"10/5/23",L:false},{p:"박인정",s:"6/12/25",e:"6/12/25",L:false}],
+  "KY01":[{p:"백영희",s:"4/21/21",e:"4/25/21",L:false},{p:"김문성",s:"2/19/22",e:"2/19/22",L:false},{p:"황길연",s:"10/30/22",e:"10/30/22",L:false},{p:"강소희",s:"5/9/23",e:"5/18/23",L:false},{p:"황길연",s:"3/7/24",e:"10/21/24",L:true},{p:"강형애",s:"6/9/25",e:"6/9/25",L:false}],
+  "KY02":[{p:"박민호",s:"4/22/21",e:"10/7/21",L:false},{p:"황길연",s:"3/17/22",e:"3/17/22",L:false},{p:"김진리",s:"10/24/23",e:"10/24/23",L:true},{p:"곽명호",s:"4/24/25",e:null,L:false},{p:"황길연",s:"4/16/26",e:"4/17/26",L:true}],
+  "KY03":[{p:"황길연",s:"4/25/21",e:"6/5/21",L:false},{p:"강소희",s:"1/6/22",e:"1/28/22",L:false},{p:"강형애",s:"7/30/22",e:"8/3/22",L:false},{p:"강형애",s:"6/8/23",e:"6/8/23",L:false},{p:"황길연",s:"7/28/23",e:"7/28/23",L:false},{p:"백영희",s:"2/6/25",e:"2/6/25",L:false},{p:"황길연",s:"3/26/26",e:"4/23/26",L:true}],
+  "KY04":[{p:"박종일",s:"4/29/21",e:"9/9/21",L:false},{p:"백영희",s:"12/30/21",e:"1/7/22",L:false},{p:"강소희",s:"12/8/22",e:"12/15/22",L:false},{p:"강형애",s:"9/6/24",e:"9/6/24",L:false},{p:"황길연",s:"12/13/25",e:"4/22/26",L:true}],
+  "KY05":[{p:"백영희",s:"5/28/21",e:"10/26/21",L:false},{p:"곽명호",s:"5/28/22",e:"7/30/22",L:false},{p:"김진리",s:"3/11/23",e:"7/15/23",L:false},{p:"강형애",s:"2/1/24",e:"2/22/24",L:true},{p:"황길연",s:"5/15/25",e:"5/15/25",L:false},{p:"황길연",s:"1/27/26",e:"3/26/26",L:true}],
+  "KY06":[{p:"강다울",s:"9/8/21",e:"1/15/22",L:false},{p:"곽미경",s:"6/4/22",e:"10/6/22",L:false},{p:"황길연",s:"3/2/23",e:"3/23/23",L:false},{p:"강형애",s:"9/14/23",e:"10/21/24",L:true},{p:"강형애",s:"6/9/25",e:"6/9/25",L:false}],
+  "KY07":[{p:"황길연",s:"7/30/21",e:"9/30/21",L:false},{p:"황영순",s:"7/8/22",e:"7/28/22",L:false},{p:"박민호",s:"3/23/23",e:"3/23/23",L:false},{p:"황길연",s:"12/7/23",e:"12/14/23",L:true},{p:"곽명호",s:"6/13/25",e:null,L:false}],
+  "KY08":[{p:"김문성",s:"9/11/21",e:"2/3/22",L:false},{p:"강소희",s:"7/29/22",e:"8/2/22",L:false},{p:"김경주",s:"6/1/23",e:"6/22/23",L:false},{p:"강형애",s:"1/18/24",e:null,L:true},{p:"김진리",s:null,e:"11/16/24",L:false},{p:"황길연",s:"1/30/26",e:"4/2/26",L:true}],
+  "KY09":[{p:"강소희",s:"5/14/21",e:"9/17/21",L:false},{p:"캔터키",s:"2/4/22",e:"4/9/22",L:false},{p:"캔터키",s:"3/21/23",e:"3/27/23",L:false},{p:"황길연",s:"10/5/23",e:"10/5/23",L:true},{p:"강형애",s:"12/6/24",e:"12/6/24",L:false},{p:"박민호",s:"9/11/25",e:"9/11/25",L:false}],
+  "KY10":[{p:"황길연",s:"5/13/21",e:"5/21/21",L:false},{p:"박민호",s:"7/30/21",e:"8/13/21",L:false},{p:"김진리",s:"2/12/22",e:"3/12/22",L:false},{p:"황길연",s:"7/21/22",e:"7/30/22",L:false},{p:"황길연",s:"11/4/22",e:"12/21/22",L:false},{p:"황길연",s:"5/30/23",e:"6/6/23",L:false},{p:"황길연",s:"2/22/24",e:null,L:true},{p:"박인정",s:null,e:"3/13/25",L:false},{p:"김소중",s:"9/11/25",e:"9/11/25",L:false}],
+  "KY11":[{p:"황길연",s:"6/8/21",e:"6/17/21",L:false},{p:"AnnArbor조귀환",s:"8/27/22",e:"9/20/22",L:false},{p:"황길연",s:"1/30/23",e:"3/9/23",L:false},{p:"강형애",s:"11/2/23",e:"11/2/23",L:true},{p:"강형애",s:"1/15/26",e:"6/9/26",L:true}],
+  "KY12":[{p:"김경주",s:"7/14/21",e:"9/4/21",L:false},{p:"김미중",s:"6/30/22",e:"9/2/22",L:false},{p:"김미중",s:"11/4/22",e:"12/25/22",L:false},{p:"강소희",s:"6/15/23",e:"8/8/23",L:true},{p:"강형애",s:"3/4/25",e:"10/2/25",L:false}],
+  "KY13":[{p:"황길연",s:"9/4/21",e:"9/9/21",L:false},{p:"강소희",s:"2/13/22",e:"2/20/22",L:false},{p:"김미중",s:"6/26/22",e:"6/30/22",L:false},{p:"황길연",s:"10/4/22",e:"10/27/22",L:false},{p:"강소희",s:"2/7/23",e:"2/23/23",L:false}],
+  "KY14":[{p:"황길연",s:"9/9/21",e:"9/16/21",L:false},{p:"백영희",s:"9/28/22",e:"10/2/22",L:false},{p:"백영희",s:"3/9/23",e:"4/13/23",L:false},{p:"박정현",s:"2/1/25",e:"4/24/25",L:true}],
+  "KY15":[{p:"AnnArbor조귀환",s:"7/24/21",e:null,L:false},{p:"황길연",s:"9/9/22",e:"10/20/22",L:false},{p:"켄터키",s:"3/30/23",e:"6/23/23",L:false},{p:"강형애",s:"11/2/23",e:"11/2/23",L:true},{p:"황길연",s:"2/18/25",e:"2/18/25",L:false}],
+  "KY16":[{p:"AnnArbor조귀환",s:"8/9/21",e:null,L:false},{p:"황길연",s:"8/17/23",e:"8/17/23",L:false},{p:"박민호",s:"2/24/24",e:null,L:true},{p:"황길연",s:null,e:"11/13/25",L:true}]
+};
+
+const AREAS={
+  "전체":["INDI01","INDI02","INDI03","INDI04","INDI05","INDI06","INDI07","INDI08","INDI09","INDI010","INDI11","INDI12","INDI13","INDI14","INDI15","INDI16","INDI17","INDI18","INDI19","INDI20","BLM01","BLM02","BLM03","BLM04","BLM05","BLM06","BLM07","BLM08","BLM09","BLM10","BLMApt01","BLMApt02","BLMApt03","BLMApt04","CAR01","CAR02","CAR03","CAR04","CAR05","CAR06","CAR07","CIN01","CIN02","CIN03","CIN04","CIN05","CIN06","CIN07","CIN08","CIN09","CIN10","CIN11","CIN12","CIN13","CIN14","CIN15","CIN16","CIN17","CIN18","CINApt01","EVL01","EVL02","FW01","FW02","FW03","FW04","GD01","FIS01","FIS02","FIS03","FIS04","FIS05","NOB01","NOB02","NOB03","LAF01","LAF02","LAF03","LAF04","LAF05","LAF06","LAF07","LAF08","LAFApt01","LAFApt02","LAFApt03","LAFApt04","LAFApt05","LAFApt06","LAFApt07","LAFApt08","LAFApt09","LAFApt10","LAFApt11","Gary01","Gary02","Gary03","Gary04","Gary05","SB01","SB02","SB03","SB04","SB05","INDI_N01","INDI_N02","INDI_N03","INDI_N04","INDI_N05","INDI_S01","INDI_S02","INDI_S03","INDI_S04","INDI_S05","INDI_S06","INDI_S07","KKMO01","KKMO02","NA01","NA02","KY01","KY02","KY03","KY04","KY05","KY06","KY07","KY08","KY09","KY10","KY11","KY12","KY13","KY14","KY15","KY16"],
+  "Indianapolis (INDI)":["INDI01","INDI02","INDI03","INDI04","INDI05","INDI06","INDI07","INDI08","INDI09","INDI010","INDI11","INDI12","INDI13","INDI14","INDI15","INDI16","INDI17","INDI18","INDI19","INDI20"],
+  "Bloomington (BLM)":["BLM01","BLM02","BLM03","BLM04","BLM05","BLM06","BLM07","BLM08","BLM09","BLM10"],
+  "Bloomington Apt":["BLMApt01","BLMApt02","BLMApt03","BLMApt04"],
+  "Carmel (CAR)":["CAR01","CAR02","CAR03","CAR04","CAR05","CAR06","CAR07"],
+  "Cincinnati (CIN)":["CIN01","CIN02","CIN03","CIN04","CIN05","CIN06","CIN07","CIN08","CIN09","CIN10","CIN11","CIN12","CIN13","CIN14","CIN15","CIN16","CIN17","CIN18","CINApt01"],
+  "Fishers (FIS)":["FIS01","FIS02","FIS03","FIS04","FIS05"],
+  "Noblesville (NOB)":["NOB01","NOB02","NOB03"],
+  "Lafayette (LAF)":["LAF01","LAF02","LAF03","LAF04","LAF05","LAF06","LAF07","LAF08"],
+  "Lafayette Apt":["LAFApt01","LAFApt02","LAFApt03","LAFApt04","LAFApt05","LAFApt06","LAFApt07","LAFApt08","LAFApt09","LAFApt10","LAFApt11"],
+  "Kentucky (KY)":["KY01","KY02","KY03","KY04","KY05","KY06","KY07","KY08","KY09","KY10","KY11","KY12","KY13","KY14","KY15","KY16"],
+  "Evansville (EVL)":["EVL01","EVL02"],
+  "Fort Wayne (FW)":["FW01","FW02","FW03","FW04"],
+  "Greenwood (GD)":["GD01"],
+  "South Bend (SB)":["SB01","SB02","SB03","SB04","SB05"],
+  "Gary":["Gary01","Gary02","Gary03","Gary04","Gary05"],
+  "INDI North":["INDI_N01","INDI_N02","INDI_N03","INDI_N04","INDI_N05"],
+  "INDI South":["INDI_S01","INDI_S02","INDI_S03","INDI_S04","INDI_S05","INDI_S06","INDI_S07"],
+  "Kokomo (KKMO)":["KKMO01","KKMO02"],
+  "New Albany (NA)":["NA01","NA02"]
+};
+
+const PAL=['#b8962e','#1a6b6b','#4a7a52','#5a4a8a','#8b3a3a','#2a5a8a','#7a3a6a','#3a6a3a','#6a4a1a','#1a4a6a','#8a5a1a','#4a1a6a'];
+const TODAY=new Date(2026,5,12);
+
+/* ── HELPERS ── */
+function pd(s){
+  if(!s||s==='~'||s.startsWith('~~~')||s==='없음'||s==='null') return null;
+  const p=s.trim().split('/');if(p.length!==3)return null;
+  let[m,d,y]=p;if(parseInt(y)<100)y='20'+y;
+  const dt=new Date(parseInt(y),parseInt(m)-1,parseInt(d));
+  return isNaN(dt.getTime())?null:dt;
+}
+function fmt(d){
+  if(!d)return'—';
+  return`${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
+}
+function dbt(a,b){return Math.round((b-a)/86400000);}
+function glc(hist){
+  // last completion that's NOT letter-only
+  for(let i=hist.length-1;i>=0;i--){
+    const e=pd(hist[i].e);
+    if(e&&!hist[i].L)return e;
+  }
+  return null;
+}
+function glcAny(hist){
+  // last completion including letter
+  for(let i=hist.length-1;i>=0;i--){
+    const e=pd(hist[i].e);if(e)return e;
+  }
+  return null;
+}
+function hasLetterOnly(hist){
+  const lc=glc(hist),la=glcAny(hist);
+  return la&&(!lc||(la>lc));
+}
+function ds(d){return d?dbt(d,TODAY):9999;}
+function gc(d){
+  return d<=180?'#1a6b6b':d<=365?'#4a7a52':d<=730?'#9a6a1a':'#8b3a3a';
+}
+function gb(d,isLetter){
+  if(isLetter)return['bviolet','✉ 편지만'];
+  if(d<=180)return['bteal','6개월 이내'];
+  if(d<=365)return['bsage','1년 이내'];
+  if(d<=730)return['bamber','1~2년'];
+  return['brose','2년 이상'];
+}
+function gft(){return AREAS[curArea]||Object.keys(RAW);}
+
+/* ── STATE ── */
+let curArea='전체',selTerr=null,curView='ov';
+let cmpList=[],dChInst=null,yrInst=null,donutInst=null,modeInst=null;
+let cTlInst=null,cBarInst=null,cGapInst=null;
+
+/* ── SIDEBAR ── */
+function bSidebar(){
+  document.getElementById('snav').innerHTML=Object.keys(AREAS).map(a=>{
+    const ac=a===curArea?' active':'';
+    return`<button class="abtn${ac}" onclick="selArea('${a.replace(/'/g,"\'")}')"><span>${a}</span><span class="cnt">${AREAS[a].length}</span></button>`;
+  }).join('');
+}
+function selArea(a){
+  curArea=a;selTerr=null;
+  document.getElementById('ptitle').childNodes[0].textContent=a+' ';
+  document.getElementById('dpanel').style.display='none';
+  bSidebar();renderAll();
+}
+
+/* ── VIEW ── */
+function sv(v){
+  curView=v;
+  ['ov','cm','ch'].forEach((x,i)=>{
+    document.getElementById('v'+x).style.display=v===x?'':'none';
+    document.querySelectorAll('.vtab')[i].classList.toggle('active',v===x);
+  });
+  if(v==='ch'){rYr(gft());rDonut(gft());rMode(gft());}
+  if(v==='cm'){popCmSel();rCmpCharts();}
+}
+
+/* ── LEGEND STRIP ── */
+function rLegend(){
+  const items=[
+    {color:'#1a6b6b',bg:'var(--tealbg)',label:'6개월 이내',sub:'최근 완료'},
+    {color:'#4a7a52',bg:'var(--sagebg)',label:'1년 이내',sub:'양호'},
+    {color:'#9a6a1a',bg:'var(--amberbg)',label:'1~2년',sub:'주의'},
+    {color:'#8b3a3a',bg:'var(--rosebg)',label:'2년 이상',sub:'반환 격려'},
+    {color:'#5a4a8a',bg:'var(--violetbg)',label:'편지 완료',sub:'△ 부분 돌봄'},
+  ];
+  document.getElementById('lgdStrip').innerHTML=items.map(x=>`
+    <div class="ls-item" style="background:${x.bg}">
+      <span class="ls-dot" style="background:${x.color}"></span>
+      <span class="ls-label">${x.label}</span>
+      <span class="ls-sub">${x.sub}</span>
+    </div>`).join('');
+}
+
+/* ── STATS ── */
+function rStats(ts){
+  let r=0,w=0,d=0,l=0;
+  ts.forEach(t=>{
+    const h=RAW[t]||[];
+    const lc=glc(h),la=glcAny(h);
+    const x=ds(lc);
+    if(hasLetterOnly(h)&&!lc)l++;
+    else if(x<=365)r++;
+    else if(x<=730)w++;
+    else d++;
+  });
+  const n=ts.length,p=v=>n?Math.round(v/n*100):0;
+  const cards=[
+    {lbl:'전체 구역',val:n,sub:'개',accent:'var(--gold2)'},
+    {lbl:'1년 이내 완료',val:r,sub:`${p(r)}%`,accent:'var(--teal)'},
+    {lbl:'1~2년 경과',val:w,sub:`${p(w)}%`,accent:'var(--amber)'},
+    {lbl:'반환 격려 대상',val:d,sub:`${p(d)}%`,accent:'var(--rose)'},
+    {lbl:'편지만 방문',val:l,sub:'△ 상태',accent:'var(--violet)'},
+  ];
+  document.getElementById('statsRow').innerHTML=cards.map(c=>`
+    <div class="scard" style="--accent-top:${c.accent}">
+      <div class="slbl">${c.lbl}</div>
+      <div class="sval" style="color:${c.accent}">${c.val}</div>
+      <div class="ssub">${c.sub}</div>
+    </div>`).join('');
+  document.getElementById('ptitle-sub').textContent=`${ts.length}개 구역`;
+}
+
+/* ── ENCOURAGE (반환 격려) ── */
+function rEnc(ts){
+  const cands=ts.map(t=>{
+    const h=RAW[t]||[],lc=glc(h);
+    return{t,d:ds(lc)};
+  }).filter(x=>x.d>730).sort((a,b)=>b.d-a.d);
+  const sec=document.getElementById('encSec');
+  if(!cands.length){sec.style.display='none';return;}
+  sec.style.display='';
+  document.getElementById('encList').innerHTML=cands.map(x=>`
+    <div class="enc-chip" style="background:var(--card);color:var(--ambertx);border-color:rgba(154,106,26,.25)" onclick="clickTerr('${x.t}')">
+      ${x.t} <span style="opacity:.5;font-size:10px">${Math.round(x.d/30)}개월</span>
+    </div>`).join('');
+}
+
+/* ── CARDS ── */
+function rCards(ts,q){
+  let data=ts.map(t=>{
+    const h=RAW[t]||[];
+    const lc=glc(h),la=glcAny(h);
+    const letterOnly=hasLetterOnly(h)&&!lc;
+    const d=letterOnly?ds(la):ds(lc);
+    const vis=h.filter(x=>pd(x.e)&&!x.L).length;
+    const visAll=h.filter(x=>pd(x.e)).length;
+    return{t,h,lc,la,letterOnly,d,vis,visAll};
+  });
+  if(q){const ql=q.toLowerCase();data=data.filter(x=>x.t.toLowerCase().includes(ql));}
+  const srt=document.getElementById('sort').value;
+  if(srt==='gap_d')data.sort((a,b)=>b.d-a.d);
+  else if(srt==='gap_a')data.sort((a,b)=>a.d-b.d);
+  else if(srt==='name')data.sort((a,b)=>a.t.localeCompare(b.t));
+  else if(srt==='vis_d')data.sort((a,b)=>b.visAll-a.visAll);
+  else data.sort((a,b)=>a.visAll-b.visAll);
+  document.getElementById('gcnt').textContent=`${data.length}개`;
+  const inC=new Set(cmpList);
+  document.getElementById('tgrid').innerHTML=data.map(({t,lc,la,letterOnly,d,vis,visAll})=>{
+    const[bc,bl]=gb(d,letterOnly);
+    const bp=letterOnly?30:Math.min(100,d/730*100);
+    const barColor=letterOnly?'#5a4a8a':gc(d);
+    const dispDate=letterOnly?(la?fmt(la):'기록없음'):(lc?fmt(lc):'기록없음');
+    const dispDays=letterOnly?'편지만 방문':(d>=9999?'미완료':`${d}일 전`);
+    const isSel=selTerr===t,isC=inC.has(t);
+    return`<div class="tcard${isSel?' sel':''}${isC?' csel':''}" onclick="clickTerr('${t}')">
+      <div class="thead2">
+        <span class="tname">${t}</span>
+        <span class="badge ${bc}">${bl}</span>
+      </div>
+      <div class="tmeta">마지막: <strong>${dispDate}</strong> · ${dispDays}</div>
+      <div class="tmeta">방문 ${vis}회 · 편지 포함 ${visAll}건</div>
+      ${isC?'<div class="letter-badge">📊 비교 중</div>':''}
+      <div class="gbar"><div class="gfill" style="width:${bp}%;background:${barColor}"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function clickTerr(t){
+  if(curView==='cm'){toggleCmp(t);return;}
+  showDetail(t);
+}
+
+/* ── DETAIL ── */
+function showDetail(t){
+  selTerr=t;
+  rCards(gft(),document.getElementById('srch').value);
+  const h=RAW[t]||[];
+  document.getElementById('dttl').textContent=`구역 ${t} — 방문 이력`;
+  const cs=h.filter(x=>pd(x.e)&&!x.L);
+  const csAll=h.filter(x=>pd(x.e));
+  const gaps=cs.map((x,i)=>i===0?0:dbt(pd(cs[i-1].e),pd(x.e))).filter((_,i)=>i>0);
+  const avg=gaps.length?Math.round(gaps.reduce((a,b)=>a+b,0)/gaps.length):0;
+  const mx=gaps.length?Math.max(...gaps):0;
+  const last=glc(h),lastAny=glcAny(h);
+  document.getElementById('mstats').innerHTML=`
+    <div class="ms"><div class="mslbl">방문 완료</div><div class="msval">${cs.length}회</div></div>
+    <div class="ms"><div class="mslbl">편지 포함</div><div class="msval">${csAll.length}회</div></div>
+    <div class="ms"><div class="mslbl">마지막 방문</div><div class="msval" style="font-size:13px">${last?fmt(last):'없음'}</div></div>
+    <div class="ms"><div class="mslbl">평균 간격</div><div class="msval">${avg?avg+'일':'—'}</div></div>
+    <div class="ms"><div class="mslbl">최장 공백</div><div class="msval" style="color:${mx>365?'var(--rose)':'inherit'}">${mx?mx+'일':'—'}</div></div>`;
+  if(dChInst)dChInst.destroy();
+  const lbs=cs.map(x=>{const e=pd(x.e);return`${e.getFullYear()}/${e.getMonth()+1}`;});
+  const gd=cs.map((x,i)=>i===0?0:dbt(pd(cs[i-1].e),pd(x.e)));
+  document.getElementById('dchWrap').style.height=Math.max(140,cs.length*32+60)+'px';
+  dChInst=new Chart(document.getElementById('dChart'),{
+    type:'bar',
+    data:{labels:lbs,datasets:[{label:'경과일',data:gd,backgroundColor:gd.map(g=>gc(g)),borderWidth:0,borderRadius:4}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{ticks:{font:{size:10},color:'var(--ink3)'},grid:{color:'rgba(0,0,0,.04)'}},
+              y:{ticks:{font:{size:10},color:'var(--ink2)'}}}}
+  });
+  document.getElementById('dbody').innerHTML=h.map((x,i)=>{
+    const s=pd(x.s),e=pd(x.e);
+    const dur=s&&e?dbt(s,e)+'일':'—';
+    let gap='—';
+    if(i>0&&e&&!x.L){
+      for(let j=i-1;j>=0;j--){const pe=pd(h[j].e);if(pe&&!h[j].L){gap=dbt(pe,e)+'일';break;}}
+    }
+    const mode=x.L?'<span style="color:var(--violet);font-size:10px">✉ 편지</span>':'방문';
+    const rowCls=x.L?' class="row-letter"':'';
+    return`<tr${rowCls}><td>${i+1}</td><td>${x.p}</td><td>${s?fmt(s):'—'}</td><td>${e?fmt(e):'<span style="color:var(--ink3)">진행중</span>'}</td><td>${dur}</td><td>${gap}</td><td>${mode}</td></tr>`;
+  }).join('');
+  const panel=document.getElementById('dpanel');
+  panel.style.display='block';
+  setTimeout(()=>panel.scrollIntoView({behavior:'smooth',block:'start'}),50);
+}
+
+/* ── COMPARE ── */
+function popCmSel(){
+  const s=document.getElementById('cmSel');
+  s.innerHTML='<option value="">구역 선택...</option>'+gft().map(t=>`<option value="${t}">${t}</option>`).join('');
+}
+function addCmp(){const v=document.getElementById('cmSel').value;if(v&&!cmpList.includes(v)&&cmpList.length<12){cmpList.push(v);rCmpUI();}}
+function toggleCmp(t){
+  if(cmpList.includes(t))cmpList=cmpList.filter(x=>x!==t);
+  else if(cmpList.length<12)cmpList.push(t);
+  rCmpUI();rCards(gft(),document.getElementById('srch').value);
+}
+function rmCmp(t){cmpList=cmpList.filter(x=>x!==t);rCmpUI();}
+function clrCmp(){cmpList=[];rCmpUI();rCards(gft(),document.getElementById('srch').value);}
+function rCmpUI(){rCmpChips();rCmpCharts();rCmpDetail();}
+function rCmpChips(){
+  document.getElementById('cmchips').innerHTML=cmpList.map((t,i)=>{
+    const c=PAL[i%PAL.length];
+    return`<button class="cmchip" style="background:${c}18;color:${c};border:1px solid ${c}40" onclick="rmCmp('${t}')">${t}<span class="x"> ×</span></button>`;
+  }).join('');
+}
+function rCmpCharts(){
+  if(!cmpList.length)return;
+  if(cTlInst)cTlInst.destroy();
+  const datasets=cmpList.map((t,i)=>{
+    const pts=(RAW[t]||[]).filter(h=>pd(h.e)&&!h.L).map(h=>({x:pd(h.e).getTime(),y:i}));
+    const lpts=(RAW[t]||[]).filter(h=>pd(h.e)&&h.L).map(h=>({x:pd(h.e).getTime(),y:i}));
+    return[
+      {label:t,data:pts,backgroundColor:PAL[i%PAL.length],pointRadius:7,pointHoverRadius:9,showLine:true,borderColor:PAL[i%PAL.length]+'44',borderWidth:1,pointStyle:'circle'},
+      {label:t+'(편지)',data:lpts,backgroundColor:PAL[i%PAL.length]+'88',pointRadius:5,pointHoverRadius:7,showLine:false,pointStyle:'triangle',borderColor:'transparent'}
+    ];
+  }).flat();
+  cTlInst=new Chart(document.getElementById('cTimeline'),{type:'scatter',data:{datasets},options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>{const d=new Date(ctx.parsed.x);return`${ctx.dataset.label}: ${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`;} }}},
+    scales:{x:{type:'linear',ticks:{callback:v=>{const d=new Date(v);return`${d.getFullYear()}/${d.getMonth()+1}`;},maxTicksLimit:14,font:{size:10},color:'var(--ink3)'},grid:{color:'rgba(0,0,0,.04)'}},
+      y:{ticks:{callback:(_,i)=>cmpList[i]||'',font:{size:10},color:'var(--ink2)'},min:-0.5,max:cmpList.length-0.5}}}});
+  if(cBarInst)cBarInst.destroy();
+  cBarInst=new Chart(document.getElementById('cBar'),{type:'bar',data:{labels:cmpList,datasets:[{data:cmpList.map(t=>(RAW[t]||[]).filter(h=>pd(h.e)&&!h.L).length),backgroundColor:cmpList.map((_,i)=>PAL[i%PAL.length]),borderWidth:0,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:10},color:'var(--ink3)'}},y:{ticks:{font:{size:10},color:'var(--ink3)'}}}}});
+  if(cGapInst)cGapInst.destroy();
+  const avgs=cmpList.map(t=>{const cs=(RAW[t]||[]).filter(h=>pd(h.e)&&!h.L);if(cs.length<2)return 0;let s=0;for(let i=1;i<cs.length;i++)s+=dbt(pd(cs[i-1].e),pd(cs[i].e));return Math.round(s/(cs.length-1));});
+  cGapInst=new Chart(document.getElementById('cGap'),{type:'bar',data:{labels:cmpList,datasets:[{data:avgs,backgroundColor:avgs.map(g=>gc(g)),borderWidth:0,borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:10},color:'var(--ink3)'}},y:{ticks:{font:{size:10},color:'var(--ink3)'}}}}});
+}
+function rCmpDetail(){
+  const el=document.getElementById('cdgrid');
+  if(!cmpList.length){el.innerHTML='<p style="color:var(--ink3);font-size:12px;padding:12px">구역을 선택하면 여기에 상세가 표시됩니다.</p>';return;}
+  el.innerHTML=cmpList.map((t,ci)=>{
+    const h=RAW[t]||[],lc=glc(h),days=ds(lc);
+    const cs=h.filter(x=>pd(x.e)&&!x.L);
+    const[bc,bl]=gb(days,hasLetterOnly(h)&&!lc);
+    const c=PAL[ci%PAL.length];
+    const rows=h.slice(-5).map(x=>{const e=pd(x.e);return`<tr style="${x.L?'background:var(--violetbg)':''}" ><td style="color:var(--ink3);font-size:10px">${x.p}</td><td style="font-size:10px">${e?fmt(e):'진행중'}${x.L?' ✉':''}</td></tr>`;}).join('');
+    return`<div style="background:var(--card);border:1.5px solid ${c};border-radius:var(--r10);padding:14px;box-shadow:var(--shadow0)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <span style="font-size:13px;font-weight:700;color:${c};letter-spacing:-.2px">${t}</span>
+        <span class="badge ${bc}">${bl}</span>
+      </div>
+      <div style="font-size:11px;color:var(--ink3);margin-bottom:8px">방문 ${cs.length}회 · 마지막: ${lc?fmt(lc):'없음'}</div>
+      <table style="font-size:11px"><thead><tr><th style="font-size:9px">담당자</th><th style="font-size:9px">완료일</th></tr></thead><tbody>${rows}</tbody></table>
+    </div>`;
+  }).join('');
+}
+
+/* ── CHARTS ── */
+function rYr(ts){
+  const yv={},yl={};
+  ts.forEach(t=>(RAW[t]||[]).forEach(h=>{
+    const e=pd(h.e);if(!e)return;
+    const y=e.getFullYear();
+    if(h.L)yl[y]=(yl[y]||0)+1;
+    else yv[y]=(yv[y]||0)+1;
+  }));
+  const yrs=[...new Set([...Object.keys(yv),...Object.keys(yl)])].sort();
+  if(yrInst)yrInst.destroy();
+  yrInst=new Chart(document.getElementById('yrChart'),{type:'bar',data:{labels:yrs,datasets:[
+    {label:'방문 완료',data:yrs.map(y=>yv[y]||0),backgroundColor:'#1a6b6b',borderWidth:0,borderRadius:4,borderSkipped:false},
+    {label:'편지 완료',data:yrs.map(y=>yl[y]||0),backgroundColor:'#5a4a8a',borderWidth:0,borderRadius:4,borderSkipped:false}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{font:{size:11},boxWidth:12}}},scales:{x:{stacked:true,ticks:{font:{size:11},color:'var(--ink3)',autoSkip:false}},y:{stacked:true,ticks:{font:{size:11},color:'var(--ink3)'}}}}});
+}
+function rDonut(ts){
+  const aN=Object.keys(AREAS).filter(a=>a!=='전체');
+  const lbs=[],data=[],cols=[];
+  aN.forEach((a,i)=>{
+    const at=AREAS[a].filter(t=>ts.includes(t));
+    const cnt=at.reduce((s,t)=>(RAW[t]||[]).filter(h=>pd(h.e)&&!h.L).length+s,0);
+    if(cnt>0){lbs.push(a);data.push(cnt);cols.push(PAL[i%PAL.length]);}
+  });
+  if(donutInst)donutInst.destroy();
+  donutInst=new Chart(document.getElementById('donut'),{type:'doughnut',data:{labels:lbs,datasets:[{data,backgroundColor:cols,borderWidth:2,borderColor:'var(--card)'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}}}});
+  const total=data.reduce((a,b)=>a+b,0);
+  document.getElementById('donutLeg').innerHTML=lbs.map((l,i)=>`
+    <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;padding:4px 8px;border-radius:6px;background:${cols[i]}12">
+      <span style="width:10px;height:10px;border-radius:3px;background:${cols[i]};flex-shrink:0"></span>
+      <span style="font-size:11px;color:var(--ink2);flex:1">${l}</span>
+      <span style="font-size:11px;color:var(--ink3);font-weight:600">${data[i]}</span>
+      <span style="font-size:10px;color:var(--ink3)">${Math.round(data[i]/total*100)}%</span>
+    </div>`).join('');
+}
+function rMode(ts){
+  const aN=Object.keys(AREAS).filter(a=>a!=='전체');
+  const lbs=[],visit=[],letter=[];
+  aN.forEach(a=>{
+    const at=AREAS[a].filter(t=>ts.includes(t));
+    const v=at.reduce((s,t)=>(RAW[t]||[]).filter(h=>pd(h.e)&&!h.L).length+s,0);
+    const l=at.reduce((s,t)=>(RAW[t]||[]).filter(h=>pd(h.e)&&h.L).length+s,0);
+    if(v+l>0){lbs.push(a.split('(')[0].trim());visit.push(v);letter.push(l);}
+  });
+  if(modeInst)modeInst.destroy();
+  modeInst=new Chart(document.getElementById('modeChart'),{type:'bar',data:{labels:lbs,datasets:[
+    {label:'방문',data:visit,backgroundColor:'#1a6b6b',borderWidth:0,borderRadius:3},
+    {label:'편지',data:letter,backgroundColor:'#5a4a8a88',borderWidth:0,borderRadius:3}
+  ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{font:{size:11},boxWidth:12}}},scales:{x:{ticks:{font:{size:10},color:'var(--ink3)'}},y:{ticks:{font:{size:10},color:'var(--ink3)'}}}}});
+}
+
+/* ── MAIN ── */
+function renderAll(){
+  const ts=gft(),q=document.getElementById('srch').value;
+  rLegend();rStats(ts);rEnc(ts);rCards(ts,q);
+  if(curView==='ch'){rYr(ts);rDonut(ts);rMode(ts);}
+  if(curView==='cm'){popCmSel();rCmpCharts();}
+}
+bSidebar();renderAll();
+</script>
+</body>
+</html>
